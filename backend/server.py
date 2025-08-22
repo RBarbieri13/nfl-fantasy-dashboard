@@ -1,75 +1,294 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from typing import List, Optional, Dict, Any
 import os
-import logging
-from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
-import uuid
+from dotenv import load_dotenv
+import httpx
+import asyncio
 from datetime import datetime
+import base64
+import json
 
+load_dotenv()
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+app = FastAPI(title="Fantasy Football Dashboard API")
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
-
-# Include the router in the main app
-app.include_router(api_router)
-
+# CORS configuration
+origins = os.getenv("CORS_ORIGINS", "*").split(",")
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=origins,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# MySportsFeeds configuration
+MSF_API_KEY = os.getenv("MSF_API_KEY")
+MSF_USERNAME = os.getenv("MSF_USERNAME")
+MSF_BASE_URL = os.getenv("MSF_BASE_URL", "https://api.mysportsfeeds.com/v2.1/pull/nfl")
+
+# Create HTTP client for MySportsFeeds
+client = httpx.AsyncClient()
+
+async def make_msf_request(endpoint: str, params: dict = None) -> dict:
+    """Make authenticated request to MySportsFeeds API"""
+    if not MSF_API_KEY or not MSF_USERNAME:
+        raise HTTPException(status_code=500, detail="MySportsFeeds API credentials not configured")
+    
+    # Create basic auth header
+    credentials = f"{MSF_USERNAME}:{MSF_API_KEY}"
+    auth_header = base64.b64encode(credentials.encode()).decode()
+    
+    headers = {
+        "Authorization": f"Basic {auth_header}",
+        "Accept": "application/json"
+    }
+    
+    url = f"{MSF_BASE_URL}/{endpoint}"
+    
+    try:
+        response = await client.get(url, headers=headers, params=params or {})
+        response.raise_for_status()
+        return response.json()
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 401:
+            raise HTTPException(status_code=401, detail="Invalid MySportsFeeds API credentials")
+        elif e.response.status_code == 429:
+            raise HTTPException(status_code=429, detail="MySportsFeeds API rate limit exceeded")
+        else:
+            raise HTTPException(status_code=e.response.status_code, detail=f"MySportsFeeds API error: {e.response.text}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error connecting to MySportsFeeds: {str(e)}")
+
+@app.get("/api/")
+async def root():
+    return {"message": "Fantasy Football Dashboard API is running"}
+
+@app.get("/api/teams")
+async def get_teams(season: str = "2024-regular"):
+    """Get list of NFL teams"""
+    try:
+        data = await make_msf_request(f"{season}/team_stats_totals.json")
+        teams = []
+        
+        if "teamStatsTotals" in data:
+            for team_stat in data["teamStatsTotals"]:
+                team = team_stat.get("team", {})
+                teams.append({
+                    "id": team.get("id"),
+                    "city": team.get("city"),
+                    "name": team.get("name"),
+                    "abbreviation": team.get("abbreviation")
+                })
+        
+        # Sort teams by abbreviation
+        teams.sort(key=lambda x: x.get("abbreviation", ""))
+        return {"teams": teams}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/timeline")
+async def get_team_timeline(
+    team: str = Query(..., description="Team abbreviation (e.g., ATL)"),
+    center_week: int = Query(16, description="Center week for 5-week timeline"),
+    season: str = Query("2024-regular", description="Season")
+):
+    """Get 5-week timeline data for a specific team"""
+    try:
+        # Calculate week range (5 weeks centered on center_week)
+        start_week = max(1, center_week - 2)
+        end_week = min(18, center_week + 2)
+        weeks = list(range(start_week, end_week + 1))
+        
+        timeline_data = {}
+        
+        # Fetch data for each week
+        for week in weeks:
+            try:
+                # Get player game logs for this week and team
+                params = {
+                    "team": team,
+                    "week": week,
+                    "position": "QB,RB,WR,TE"
+                }
+                
+                data = await make_msf_request(f"{season}/player_gamelogs.json", params)
+                
+                week_players = []
+                if "gamelogs" in data:
+                    for gamelog in data["gamelogs"]:
+                        player = gamelog.get("player", {})
+                        team_info = gamelog.get("team", {})
+                        game = gamelog.get("game", {})
+                        stats = gamelog.get("stats", {})
+                        
+                        # Extract detailed stats
+                        passing = stats.get("passing", {})
+                        rushing = stats.get("rushing", {})
+                        receiving = stats.get("receiving", {})
+                        
+                        player_data = {
+                            "id": player.get("id"),
+                            "name": f"{player.get('firstName', '')} {player.get('lastName', '')}".strip(),
+                            "position": player.get("primaryPosition"),
+                            "jerseyNumber": player.get("jerseyNumber"),
+                            "team": team_info.get("abbreviation"),
+                            "opponent": get_opponent(game, team),
+                            "isHome": is_home_game(game, team),
+                            "gameResult": get_game_result(game, team),
+                            
+                            # Passing stats
+                            "passing": {
+                                "completions": passing.get("passCompletions", 0),
+                                "attempts": passing.get("passAttempts", 0),
+                                "yards": passing.get("passYards", 0),
+                                "touchdowns": passing.get("passTD", 0),
+                                "interceptions": passing.get("passInt", 0),
+                                "rating": passing.get("qbRating", 0)
+                            },
+                            
+                            # Rushing stats
+                            "rushing": {
+                                "attempts": rushing.get("rushAttempts", 0),
+                                "yards": rushing.get("rushYards", 0),
+                                "touchdowns": rushing.get("rushTD", 0),
+                                "longRush": rushing.get("rushLong", 0)
+                            },
+                            
+                            # Receiving stats
+                            "receiving": {
+                                "targets": receiving.get("targets", 0),
+                                "receptions": receiving.get("receptions", 0),
+                                "yards": receiving.get("recYards", 0),
+                                "touchdowns": receiving.get("recTD", 0),
+                                "longReception": receiving.get("recLong", 0)
+                            },
+                            
+                            # Fantasy points calculation (standard scoring)
+                            "fantasyPoints": calculate_fantasy_points(stats)
+                        }
+                        
+                        week_players.append(player_data)
+                
+                # Group players by position
+                timeline_data[f"week_{week}"] = {
+                    "week": week,
+                    "players": group_players_by_position(week_players)
+                }
+                
+            except Exception as week_error:
+                # If we can't get data for a specific week, continue with others
+                timeline_data[f"week_{week}"] = {
+                    "week": week,
+                    "players": {"QB": [], "RB": [], "WR": [], "TE": []},
+                    "error": str(week_error)
+                }
+        
+        return {
+            "team": team,
+            "season": season,
+            "centerWeek": center_week,
+            "weeks": weeks,
+            "timeline": timeline_data
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+def get_opponent(game: dict, team_abbr: str) -> str:
+    """Extract opponent from game data"""
+    away_team = game.get("awayTeam", {}).get("abbreviation", "")
+    home_team = game.get("homeTeam", {}).get("abbreviation", "")
+    
+    if away_team == team_abbr:
+        return home_team
+    else:
+        return away_team
+
+def is_home_game(game: dict, team_abbr: str) -> bool:
+    """Check if team is playing at home"""
+    home_team = game.get("homeTeam", {}).get("abbreviation", "")
+    return home_team == team_abbr
+
+def get_game_result(game: dict, team_abbr: str) -> dict:
+    """Get game result for the team"""
+    away_team = game.get("awayTeam", {})
+    home_team = game.get("homeTeam", {})
+    
+    if away_team.get("abbreviation") == team_abbr:
+        team_score = away_team.get("score", 0)
+        opp_score = home_team.get("score", 0)
+    else:
+        team_score = home_team.get("score", 0)
+        opp_score = away_team.get("score", 0)
+    
+    result = "W" if team_score > opp_score else "L" if team_score < opp_score else "T"
+    
+    return {
+        "result": result,
+        "teamScore": team_score,
+        "opponentScore": opp_score
+    }
+
+def calculate_fantasy_points(stats: dict) -> float:
+    """Calculate fantasy points using standard scoring"""
+    points = 0.0
+    
+    # Passing stats
+    passing = stats.get("passing", {})
+    points += passing.get("passYards", 0) * 0.04  # 1 point per 25 yards
+    points += passing.get("passTD", 0) * 4  # 4 points per TD
+    points -= passing.get("passInt", 0) * 2  # -2 points per INT
+    
+    # Rushing stats
+    rushing = stats.get("rushing", {})
+    points += rushing.get("rushYards", 0) * 0.1  # 1 point per 10 yards
+    points += rushing.get("rushTD", 0) * 6  # 6 points per TD
+    
+    # Receiving stats
+    receiving = stats.get("receiving", {})
+    points += receiving.get("receptions", 0) * 1  # 1 point per reception (PPR)
+    points += receiving.get("recYards", 0) * 0.1  # 1 point per 10 yards
+    points += receiving.get("recTD", 0) * 6  # 6 points per TD
+    
+    # Fumbles (if available)
+    misc = stats.get("miscellaneous", {})
+    points -= misc.get("fumbles", 0) * 2  # -2 points per fumble
+    
+    return round(points, 2)
+
+def group_players_by_position(players: list) -> dict:
+    """Group players by position"""
+    grouped = {"QB": [], "RB": [], "WR": [], "TE": []}
+    
+    for player in players:
+        position = player.get("position", "")
+        if position in grouped:
+            grouped[position].append(player)
+    
+    # Sort players within each position by fantasy points (descending)
+    for position in grouped:
+        grouped[position].sort(key=lambda x: x.get("fantasyPoints", 0), reverse=True)
+    
+    return grouped
+
+@app.get("/api/seasons")
+async def get_seasons():
+    """Get available seasons"""
+    # For now, return recent seasons
+    return {
+        "seasons": [
+            {"value": "2024-regular", "label": "2024 Regular Season"},
+            {"value": "2023-regular", "label": "2023 Regular Season"},
+            {"value": "2022-regular", "label": "2022 Regular Season"}
+        ]
+    }
 
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+async def shutdown_event():
+    await client.aclose()
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)
