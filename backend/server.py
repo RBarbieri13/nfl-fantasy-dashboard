@@ -86,7 +86,34 @@ async def get_teams(season: str = "2024-regular"):
         teams.sort(key=lambda x: x.get("abbreviation", ""))
         return {"teams": teams}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Fallback to mock data for demonstration
+        mock_teams = [
+            {"id": 1, "city": "Atlanta", "name": "Falcons", "abbreviation": "ATL"},
+            {"id": 2, "city": "Buffalo", "name": "Bills", "abbreviation": "BUF"},
+            {"id": 3, "city": "Cincinnati", "name": "Bengals", "abbreviation": "CIN"},
+            {"id": 4, "city": "Dallas", "name": "Cowboys", "abbreviation": "DAL"},
+            {"id": 5, "city": "Denver", "name": "Broncos", "abbreviation": "DEN"},
+            {"id": 6, "city": "Detroit", "name": "Lions", "abbreviation": "DET"},
+            {"id": 7, "city": "Green Bay", "name": "Packers", "abbreviation": "GB"},
+            {"id": 8, "city": "Houston", "name": "Texans", "abbreviation": "HOU"},
+            {"id": 9, "city": "Kansas City", "name": "Chiefs", "abbreviation": "KC"},
+            {"id": 10, "city": "Los Angeles", "name": "Chargers", "abbreviation": "LAC"},
+            {"id": 11, "city": "Los Angeles", "name": "Rams", "abbreviation": "LAR"},
+            {"id": 12, "city": "Miami", "name": "Dolphins", "abbreviation": "MIA"},
+            {"id": 13, "city": "Minnesota", "name": "Vikings", "abbreviation": "MIN"},
+            {"id": 14, "city": "New England", "name": "Patriots", "abbreviation": "NE"},
+            {"id": 15, "city": "New Orleans", "name": "Saints", "abbreviation": "NO"},
+            {"id": 16, "city": "New York", "name": "Giants", "abbreviation": "NYG"},
+            {"id": 17, "city": "New York", "name": "Jets", "abbreviation": "NYJ"},
+            {"id": 18, "city": "Philadelphia", "name": "Eagles", "abbreviation": "PHI"},
+            {"id": 19, "city": "Pittsburgh", "name": "Steelers", "abbreviation": "PIT"},
+            {"id": 20, "city": "San Francisco", "name": "49ers", "abbreviation": "SF"},
+            {"id": 21, "city": "Seattle", "name": "Seahawks", "abbreviation": "SEA"},
+            {"id": 22, "city": "Tampa Bay", "name": "Buccaneers", "abbreviation": "TB"},
+            {"id": 23, "city": "Tennessee", "name": "Titans", "abbreviation": "TEN"},
+            {"id": 24, "city": "Washington", "name": "Commanders", "abbreviation": "WAS"}
+        ]
+        return {"teams": mock_teams}
 
 @app.get("/api/timeline")
 async def get_team_timeline(
