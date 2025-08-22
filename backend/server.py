@@ -239,157 +239,201 @@ def get_mock_week_data(team: str, week: int) -> dict:
     import random
     
     # Mock opponents for demonstration
-    opponents = ["BUF", "MIA", "NYJ", "CIN", "BAL", "CLE", "PIT", "HOU", "IND", "TEN", "JAX"]
+    opponents = ["BUF", "MIA", "NYJ", "CIN", "BAL", "CLE", "PIT", "HOU", "IND", "TEN", "JAX", "KC", "LAC", "LV", "DEN"]
     opponent = random.choice([o for o in opponents if o != team])
+    is_home = random.choice([True, False])
+    team_score = random.randint(17, 35)
+    opp_score = random.randint(14, 31)
+    result = "W" if team_score > opp_score else "L"
     
     mock_players = {
         "QB": [
             {
                 "id": f"qb_{team}_{week}",
-                "name": "Kirk Cousins" if team == "ATL" else "Team QB",
+                "name": "Kirk Cousins" if team == "ATL" else f"{team} QB1",
                 "position": "QB",
                 "jerseyNumber": 18,
                 "team": team,
                 "opponent": opponent,
-                "isHome": week % 2 == 0,
-                "gameResult": {"result": "W" if random.random() > 0.5 else "L", "teamScore": random.randint(17, 35), "opponentScore": random.randint(14, 31)},
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
                 "passing": {
-                    "completions": random.randint(18, 32),
-                    "attempts": random.randint(28, 45),
-                    "yards": random.randint(185, 340),
+                    "completions": random.randint(18, 35),
+                    "attempts": random.randint(28, 48),
+                    "yards": random.randint(185, 380),
                     "touchdowns": random.randint(0, 4),
                     "interceptions": random.randint(0, 2),
                     "rating": random.randint(75, 125)
                 },
                 "rushing": {
-                    "attempts": random.randint(1, 5),
-                    "yards": random.randint(-2, 15),
+                    "attempts": random.randint(1, 6),
+                    "yards": random.randint(-5, 25),
                     "touchdowns": random.randint(0, 1),
-                    "longRush": random.randint(0, 12)
+                    "longRush": random.randint(0, 18)
                 },
                 "receiving": {"targets": 0, "receptions": 0, "yards": 0, "touchdowns": 0, "longReception": 0},
-                "fantasyPoints": random.randint(12, 28) + random.random()
+                "fantasyPoints": random.uniform(12.3, 28.7)
             }
         ],
         "RB": [
             {
                 "id": f"rb1_{team}_{week}",
-                "name": "Bijan Robinson" if team == "ATL" else "Team RB1", 
+                "name": "Bijan Robinson" if team == "ATL" else f"{team} RB1", 
                 "position": "RB",
                 "jerseyNumber": 7,
                 "team": team,
                 "opponent": opponent,
-                "isHome": week % 2 == 0,
-                "gameResult": {"result": "W" if random.random() > 0.5 else "L", "teamScore": random.randint(17, 35), "opponentScore": random.randint(14, 31)},
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
                 "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
                 "rushing": {
-                    "attempts": random.randint(12, 25),
-                    "yards": random.randint(45, 135),
-                    "touchdowns": random.randint(0, 2),
-                    "longRush": random.randint(8, 35)
+                    "attempts": random.randint(15, 28),
+                    "yards": random.randint(48, 145),
+                    "touchdowns": random.randint(0, 3),
+                    "longRush": random.randint(12, 42)
                 },
                 "receiving": {
-                    "targets": random.randint(2, 8),
-                    "receptions": random.randint(1, 6),
-                    "yards": random.randint(5, 45),
+                    "targets": random.randint(3, 9),
+                    "receptions": random.randint(2, 7),
+                    "yards": random.randint(8, 55),
                     "touchdowns": random.randint(0, 1),
-                    "longReception": random.randint(5, 25)
+                    "longReception": random.randint(8, 28)
                 },
-                "fantasyPoints": random.randint(8, 24) + random.random()
+                "fantasyPoints": random.uniform(8.2, 26.8)
             },
             {
                 "id": f"rb2_{team}_{week}",
-                "name": "Tyler Allgeier" if team == "ATL" else "Team RB2",
+                "name": "Tyler Allgeier" if team == "ATL" else f"{team} RB2",
                 "position": "RB", 
                 "jerseyNumber": 25,
                 "team": team,
                 "opponent": opponent,
-                "isHome": week % 2 == 0,
-                "gameResult": {"result": "W" if random.random() > 0.5 else "L", "teamScore": random.randint(17, 35), "opponentScore": random.randint(14, 31)},
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
                 "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
                 "rushing": {
-                    "attempts": random.randint(5, 12),
-                    "yards": random.randint(18, 55),
-                    "touchdowns": random.randint(0, 1),
-                    "longRush": random.randint(5, 18)
+                    "attempts": random.randint(6, 15),
+                    "yards": random.randint(22, 68),
+                    "touchdowns": random.randint(0, 2),
+                    "longRush": random.randint(8, 22)
                 },
                 "receiving": {
-                    "targets": random.randint(0, 3),
-                    "receptions": random.randint(0, 2),
-                    "yards": random.randint(0, 15),
+                    "targets": random.randint(1, 4),
+                    "receptions": random.randint(0, 3),
+                    "yards": random.randint(0, 18),
                     "touchdowns": random.randint(0, 1),
-                    "longReception": random.randint(0, 12)
+                    "longReception": random.randint(0, 15)
                 },
-                "fantasyPoints": random.randint(3, 12) + random.random()
+                "fantasyPoints": random.uniform(3.8, 14.2)
             }
         ],
         "WR": [
             {
                 "id": f"wr1_{team}_{week}",
-                "name": "Drake London" if team == "ATL" else "Team WR1",
+                "name": "Drake London" if team == "ATL" else f"{team} WR1",
                 "position": "WR",
                 "jerseyNumber": 5,
                 "team": team,
                 "opponent": opponent,
-                "isHome": week % 2 == 0,
-                "gameResult": {"result": "W" if random.random() > 0.5 else "L", "teamScore": random.randint(17, 35), "opponentScore": random.randint(14, 31)},
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
                 "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
                 "rushing": {
                     "attempts": random.randint(0, 2),
-                    "yards": random.randint(0, 15),
+                    "yards": random.randint(-2, 18),
                     "touchdowns": random.randint(0, 1),
-                    "longRush": random.randint(0, 12)
+                    "longRush": random.randint(0, 15)
                 },
                 "receiving": {
-                    "targets": random.randint(6, 12),
-                    "receptions": random.randint(3, 9),
-                    "yards": random.randint(35, 115),
+                    "targets": random.randint(8, 15),
+                    "receptions": random.randint(4, 11),
+                    "yards": random.randint(42, 125),
                     "touchdowns": random.randint(0, 2),
-                    "longReception": random.randint(15, 45)
+                    "longReception": random.randint(18, 52)
                 },
-                "fantasyPoints": random.randint(8, 22) + random.random()
+                "fantasyPoints": random.uniform(9.4, 24.7)
             },
             {
                 "id": f"wr2_{team}_{week}",
-                "name": "Darnell Mooney" if team == "ATL" else "Team WR2",
+                "name": "Darnell Mooney" if team == "ATL" else f"{team} WR2",
                 "position": "WR",
                 "jerseyNumber": 1,
                 "team": team,
                 "opponent": opponent,
-                "isHome": week % 2 == 0,
-                "gameResult": {"result": "W" if random.random() > 0.5 else "L", "teamScore": random.randint(17, 35), "opponentScore": random.randint(14, 31)},
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
                 "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
                 "rushing": {"attempts": 0, "yards": 0, "touchdowns": 0, "longRush": 0},
                 "receiving": {
-                    "targets": random.randint(4, 9),
-                    "receptions": random.randint(2, 6),
-                    "yards": random.randint(25, 85),
-                    "touchdowns": random.randint(0, 1),
-                    "longReception": random.randint(12, 35)
+                    "targets": random.randint(5, 12),
+                    "receptions": random.randint(3, 8),
+                    "yards": random.randint(28, 95),
+                    "touchdowns": random.randint(0, 2),
+                    "longReception": random.randint(14, 38)
                 },
-                "fantasyPoints": random.randint(5, 16) + random.random()
+                "fantasyPoints": random.uniform(6.1, 18.9)
+            },
+            {
+                "id": f"wr3_{team}_{week}",
+                "name": "Ray-Ray McCloud" if team == "ATL" else f"{team} WR3",
+                "position": "WR",
+                "jerseyNumber": 14,
+                "team": team,
+                "opponent": opponent,
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
+                "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
+                "rushing": {"attempts": 0, "yards": 0, "touchdowns": 0, "longRush": 0},
+                "receiving": {
+                    "targets": random.randint(2, 7),
+                    "receptions": random.randint(1, 5),
+                    "yards": random.randint(8, 48),
+                    "touchdowns": random.randint(0, 1),
+                    "longReception": random.randint(8, 24)
+                },
+                "fantasyPoints": random.uniform(2.3, 11.8)
             }
         ],
         "TE": [
             {
                 "id": f"te1_{team}_{week}",
-                "name": "Kyle Pitts" if team == "ATL" else "Team TE1",
+                "name": "Kyle Pitts" if team == "ATL" else f"{team} TE1",
                 "position": "TE",
                 "jerseyNumber": 8,
                 "team": team,
                 "opponent": opponent,
-                "isHome": week % 2 == 0,
-                "gameResult": {"result": "W" if random.random() > 0.5 else "L", "teamScore": random.randint(17, 35), "opponentScore": random.randint(14, 31)},
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
                 "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
                 "rushing": {"attempts": 0, "yards": 0, "touchdowns": 0, "longRush": 0},
                 "receiving": {
-                    "targets": random.randint(3, 8),
-                    "receptions": random.randint(2, 6),
-                    "yards": random.randint(15, 65),
-                    "touchdowns": random.randint(0, 1),
-                    "longReception": random.randint(8, 25)
+                    "targets": random.randint(4, 10),
+                    "receptions": random.randint(2, 7),
+                    "yards": random.randint(18, 78),
+                    "touchdowns": random.randint(0, 2),
+                    "longReception": random.randint(12, 35)
                 },
-                "fantasyPoints": random.randint(3, 14) + random.random()
+                "fantasyPoints": random.uniform(4.7, 16.8)
+            },
+            {
+                "id": f"te2_{team}_{week}",
+                "name": "Charlie Woerner" if team == "ATL" else f"{team} TE2",
+                "position": "TE",
+                "jerseyNumber": 89,
+                "team": team,
+                "opponent": opponent,
+                "isHome": is_home,
+                "gameResult": {"result": result, "teamScore": team_score, "opponentScore": opp_score},
+                "passing": {"completions": 0, "attempts": 0, "yards": 0, "touchdowns": 0, "interceptions": 0, "rating": 0},
+                "rushing": {"attempts": 0, "yards": 0, "touchdowns": 0, "longRush": 0},
+                "receiving": {
+                    "targets": random.randint(1, 4),
+                    "receptions": random.randint(0, 3),
+                    "yards": random.randint(0, 25),
+                    "touchdowns": random.randint(0, 1),
+                    "longReception": random.randint(0, 18)
+                },
+                "fantasyPoints": random.uniform(0.5, 7.2)
             }
         ]
     }
