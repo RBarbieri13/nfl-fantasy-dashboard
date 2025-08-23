@@ -231,7 +231,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
 
                   {/* Column Sub-headers */}
                   {!isCollapsed && (
-                    <div className="bg-gray-800 text-white px-1 py-1.5 border-b border-gray-600">
+                    <div className="bg-gray-800 text-white px-1 py-1 border-b border-gray-600">
                       <div className={`grid gap-0.5 ${getTextSize()}`} style={{ gridTemplateColumns: `repeat(${selectedStats.length}, 1fr)` }}>
                         {statLabels.map((label, index) => (
                           <div key={index} className="text-center font-medium truncate" title={label}>{label}</div>
