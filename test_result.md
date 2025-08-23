@@ -101,3 +101,85 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+## user_problem_statement: "Build a Fantasy Football Dashboard with a dense, player-centric weekly timeline, advanced week controls, and customizable stat columns. Recently requested to add: conditional formatting, clickable player links that open an in-app Player Quick Card, and a condensed weekly stat layout. Keep mock data (MySportsFeeds later)."
+
+## backend:
+##   - task: "Mock timeline + teams endpoints with MSF fallback"
+##     implemented: true
+##     working: true
+##     file: "/app/backend/server.py"
+##     stuck_count: 0
+##     priority: "medium"
+##     needs_retesting: false
+##     status_history:
+##       -working: true
+##       -agent: "main"
+##       -comment: "No backend changes in this iteration; endpoints remain on /api with mock data fallback."
+
+## frontend:
+##   - task: "Clickable player links open Player Quick Card modal"
+##     implemented: true
+##     working: true
+##     file: "/app/frontend/src/components/PlayerRowTimeline.js"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       -working: false
+##       -agent: "main"
+##       -comment: "Initial build error due to HTML entities from earlier code gen; fixed by rewriting JSX with proper angle brackets. Verified via screenshots that modal opens/closes."
+##       -working: true
+##       -agent: "main"
+##       -comment: "Quick card shows per-week list and summary tiles; interaction validated by automated screenshot steps."
+##   - task: "Conditional formatting v1 for weekly stat cells"
+##     implemented: true
+##     working: true
+##     file: "/app/frontend/src/components/PlayerStatCell.js"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       -working: true
+##       -agent: "main"
+##       -comment: "Added tiered color thresholds for FPts, C/A, yards, TDs, INTs, catch rate, etc., with tooltips for clarity."
+##   - task: "Condensed weekly stat sub-grid with abbreviations"
+##     implemented: true
+##     working: true
+##     file: "/app/frontend/src/components/PlayerRowTimeline.js"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       -working: true
+##       -agent: "main"
+##       -comment: "Per-week cell renders a compact grid respecting user-selected stat columns."
+##   - task: "Player Quick Card component"
+##     implemented: true
+##     working: true
+##     file: "/app/frontend/src/components/PlayerQuickCard.js"
+##     stuck_count: 0
+##     priority: "medium"
+##     needs_retesting: true
+##     status_history:
+##       -working: true
+##       -agent: "main"
+##       -comment: "Summarizes selected weeks: averages, totals, last games list."
+
+## metadata:
+##   created_by: "main_agent"
+##   version: "1.0"
+##   test_sequence: 1
+##   run_ui: false
+
+## test_plan:
+##   current_focus:
+##     - "Validate conditional formatting bands and legibility at different zoom levels"
+##     - "Verify Player Quick Card opens from any player row and closes reliably"
+##   stuck_tasks: []
+##   test_all: false
+##   test_priority: "high_first"
+
+## agent_communication:
+##   -agent: "main"
+##   -message: "Frontend enhancements shipped. Ask user if we should run automated UI tests now, and whether to hook week headers to real matchup endpoint next."
