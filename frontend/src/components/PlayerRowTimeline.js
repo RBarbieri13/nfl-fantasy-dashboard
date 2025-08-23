@@ -219,7 +219,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
                     onClick={() => toggleWeekCollapse(week)}
                   >
                     <div className="text-center">
-                      <div className="font-bold text-xs">{isCollapsed ? `W${week}` : `Week ${week}`}</div>
+                      <div className="font-bold text-[11px]">{isCollapsed ? `W${week}` : `Week ${week}`}</div>
                       {!isCollapsed && (
                         <>
                           <div className={`text-xs ${weekIndex === Math.floor(weeks.length / 2) ? 'text-blue-100' : 'text-gray-600'}`}>vs LAC</div>
