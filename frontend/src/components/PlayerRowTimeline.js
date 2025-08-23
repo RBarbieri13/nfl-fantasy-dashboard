@@ -74,13 +74,13 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
     );
   };
 
-  const getColumnWidth = () => {
-    const baseWidth = selectedStats.length <= 3 ? 'w-24' : selectedStats.length <= 5 ? 'w-28' : 'w-32';
-    switch (zoomLevel) {
-      case 'compact': return selectedStats.length <= 3 ? 'w-20' : 'w-24';
-      case 'expanded': return selectedStats.length <= 3 ? 'w-32' : 'w-40';
-      default: return baseWidth;
-    }
+  const getColumnWidthStyle = (isCollapsed) => {
+    if (isCollapsed) return { width: 42 };
+    const perStat = zoomLevel === 'expanded' ? 50 : zoomLevel === 'compact' ? 36 : 44; // px per stat
+    const sidePadding = 16; // header/body padding allowance
+    const minWidth = 140;
+    const w = Math.max(minWidth, selectedStats.length * perStat + sidePadding);
+    return { width: w };
   };
 
   const getTextSize = () => {
