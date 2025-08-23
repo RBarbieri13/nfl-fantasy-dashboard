@@ -215,7 +215,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
                 <div key={week} className={`flex-none border-r border-gray-200 week-column ${isCollapsed ? 'w-10' : getColumnWidth()} ${weekIndex === Math.floor(weeks.length / 2) ? 'bg-blue-50 border-blue-200' : 'bg-white'}`}>
                   {/* Week Header */}
                   <div
-                    className={`px-2 py-2 border-b border-gray-300 cursor-pointer ${weekIndex === Math.floor(weeks.length / 2) ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white' : 'bg-gray-100 text-gray-900 hover:bg-gray-200'}`}
+                    className={`px-1.5 py-1.5 border-b border-gray-300 cursor-pointer ${weekIndex === Math.floor(weeks.length / 2) ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white' : 'bg-gray-100 text-gray-900 hover:bg-gray-200'}`}
                     onClick={() => toggleWeekCollapse(week)}
                   >
                     <div className="text-center">
