@@ -167,7 +167,7 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
   // Responsive sizing based on zoom level and number of stats
   const getTextSize = () => {
     if (selectedStats.length > 6) {
-      return zoomLevel === 'compact' ? 'text-[10px]' : 'text-xs';
+      return zoomLevel === 'compact' ? 'text-[11px]' : 'text-[12px]';
     }
     switch (zoomLevel) {
       case 'compact': return 'text-xs';
