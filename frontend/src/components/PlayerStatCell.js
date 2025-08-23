@@ -211,7 +211,7 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
           const tip = getTooltip(statId, value);
           
           return (
-            <div key={statId} className="text-center stat-cell" title={tip}>
+            <div key={statId} className="text-center stat-cell leading-4" title={tip}>
               <div className={`font-mono font-medium truncate ${color}`}>{value}</div>
             </div>
           );
