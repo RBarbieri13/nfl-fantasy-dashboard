@@ -248,7 +248,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
                       return (
                         <div
                           key={`${player.name}-${week}`}
-                          className={`min-h-[2.5rem] flex items-center justify-center ${playerIndex % 2 === 0 ? 'bg-white' : 'bg-gray-25'} hover:bg-yellow-50 transition-colors`}
+                          className={`min-h-[2.1rem] flex items-center justify-center ${playerIndex % 2 === 0 ? 'bg-white' : 'bg-gray-25'} hover:bg-yellow-50 transition-colors`}
                         >
                           {isCollapsed ? (
                             <div className="text-xs text-gray-500 font-mono">
