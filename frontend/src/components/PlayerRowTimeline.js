@@ -149,7 +149,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
               {allPlayers.length} players • {visibleWeeks.length} weeks • {selectedStats.length} stats
             </p>
           </div>
-          <div className="text-right text-xs">
+          <div className="text-right text-[11px]">
             <div className="text-gray-300 mb-1">Zoom: {zoomLevel}</div>
             <div className="text-2xl font-bold text-blue-400">{visibleWeeks.length}</div>
             <div className="text-xs text-gray-300">WEEKS</div>
