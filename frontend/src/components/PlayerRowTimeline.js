@@ -85,9 +85,9 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
 
   const getTextSize = () => {
     switch (zoomLevel) {
-      case 'compact': return 'text-xs';
-      case 'expanded': return 'text-sm';
-      default: return 'text-xs';
+      case 'compact': return 'text-[12px]';
+      case 'expanded': return 'text-[13px]';
+      default: return 'text-[12px]';
     }
   };
 
