@@ -161,7 +161,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
       <div className="overflow-x-auto timeline-scroll">
         <div className="inline-flex min-w-full">
           {/* Frozen Player Column */}
-          <div className="flex-none w-48 bg-gray-50 border-r-2 border-gray-300 sticky left-0 z-10">
+          <div className="flex-none w-40 bg-gray-50 border-r border-gray-300 sticky left-0 z-10">
             {/* Header */}
             <div className="bg-gray-800 text-white px-3 py-2 border-b border-gray-600">
               <h3 className="font-bold text-xs">PLAYERS</h3>
