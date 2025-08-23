@@ -202,7 +202,7 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
   return (
     <div className={`${getPadding()} w-full`}>
       <div 
-        className={`grid gap-0.5 ${getTextSize()}`} 
+        className={`grid gap-1 ${getTextSize()}`} 
         style={{ gridTemplateColumns: `repeat(${selectedStats.length}, 1fr)` }}
       >
         {selectedStats.map((statId) => {
