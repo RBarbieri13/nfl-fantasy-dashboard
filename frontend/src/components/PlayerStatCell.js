@@ -181,9 +181,9 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
       return 'px-0.5 py-1';
     }
     switch (zoomLevel) {
-      case 'compact': return 'px-1 py-1';
-      case 'expanded': return 'px-2 py-1.5';
-      default: return 'px-1 py-1';
+      case 'compact': return 'px-1 py-0.5';
+      case 'expanded': return 'px-2 py-1';
+      default: return 'px-1 py-0.5';
     }
   };
 
