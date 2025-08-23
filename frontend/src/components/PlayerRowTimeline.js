@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { PlayerStatCell } from "./PlayerStatCell";
 
-export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) => {
+export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, selectedStats }) => {
   const { timeline, weeks, team } = data;
   const [zoomLevel, setZoomLevel] = useState('normal');
 
@@ -72,10 +72,12 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
   };
 
   const getColumnWidth = () => {
+    const baseWidth = selectedStats.length <= 3 ? 'w-24' : selectedStats.length <= 5 ? 'w-32' : 'w-40';
+    
     switch (zoomLevel) {
-      case 'compact': return 'w-24';
-      case 'expanded': return 'w-40';
-      default: return 'w-32';
+      case 'compact': return selectedStats.length <= 3 ? 'w-20' : 'w-24';
+      case 'expanded': return selectedStats.length <= 3 ? 'w-32' : 'w-40';
+      default: return baseWidth;
     }
   };
 
@@ -87,41 +89,71 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
     }
   };
 
+  // Get stat labels for headers
+  const getStatLabels = () => {
+    const statLabels = {
+      'fantasyPoints': 'FPts',
+      'opponent': 'Opp',
+      'gameResult': 'W/L',
+      'passCompAtt': 'C/A',
+      'passYards': 'PYds',
+      'passTD': 'PTD',
+      'passInt': 'INT',
+      'passRating': 'Rate',
+      'rushAtt': 'Att',
+      'rushYards': 'RYds',
+      'rushTD': 'RTD',
+      'rushLong': 'Long',
+      'recTargets': 'Tgt',
+      'recCatches': 'Rec',
+      'recYards': 'Yds',
+      'recTD': 'TD',
+      'recLong': 'Long',
+      'targetShare': 'TS%',
+      'redZone': 'RZ',
+      'snapCount': 'Snaps',
+      'snapPct': 'Snap%'
+    };
+    
+    return selectedStats.map(statId => statLabels[statId] || statId);
+  };
+
   const allPlayers = getAllPlayers();
   const visibleWeeks = weeks.filter(week => !collapsedWeeks.has(week));
+  const statLabels = getStatLabels();
 
   return (
     <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-4">
+      {/* Compact Header */}
+      <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-4 py-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold">{team} Player Performance Timeline</h2>
-            <p className="text-gray-300 text-sm mt-1">
-              {allPlayers.length} players • {visibleWeeks.length} weeks • Responsive density
+            <h2 className="text-xl font-bold">{team} Timeline</h2>
+            <p className="text-gray-300 text-xs mt-0.5">
+              {allPlayers.length} players • {visibleWeeks.length} weeks • {selectedStats.length} stats
             </p>
           </div>
-          <div className="text-right">
-            <div className="text-sm text-gray-300 mb-1">Zoom: {zoomLevel}</div>
-            <div className="text-3xl font-bold text-blue-400">{visibleWeeks.length}</div>
-            <div className="text-xs text-gray-300">ACTIVE WEEKS</div>
+          <div className="text-right text-xs">
+            <div className="text-gray-300 mb-1">Zoom: {zoomLevel}</div>
+            <div className="text-2xl font-bold text-blue-400">{visibleWeeks.length}</div>
+            <div className="text-xs text-gray-300">WEEKS</div>
           </div>
         </div>
       </div>
 
       {/* Timeline Table */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto timeline-scroll">
         <div className="inline-flex min-w-full">
           {/* Frozen Player Column */}
-          <div className="flex-none w-48 bg-gray-50 border-r-2 border-gray-300 sticky left-0 z-10">
+          <div className="flex-none w-44 bg-gray-50 border-r-2 border-gray-300 sticky left-0 z-10">
             {/* Header */}
-            <div className="bg-gray-800 text-white px-4 py-3 border-b border-gray-600">
-              <h3 className="font-bold text-sm">PLAYERS</h3>
+            <div className="bg-gray-800 text-white px-3 py-2 border-b border-gray-600">
+              <h3 className="font-bold text-xs">PLAYERS</h3>
               <p className="text-xs text-gray-300">{allPlayers.length} Active</p>
             </div>
             
-            {/* Position Headers */}
-            <div className="bg-gray-700 text-white px-4 py-2 text-xs font-medium border-b border-gray-600">
+            {/* Player Header */}
+            <div className="bg-gray-700 text-white px-3 py-1.5 text-xs font-medium border-b border-gray-600">
               <div className="flex justify-between">
                 <span>Name • Pos</span>
                 <span>#</span>
@@ -142,19 +174,19 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
                   <div
                     key={`${player.name}-${player.position}`}
                     className={`
-                      px-4 py-3 border-l-4 min-h-[3rem] flex items-center justify-between
+                      px-3 py-2 border-l-4 min-h-[2.5rem] flex items-center justify-between
                       ${positionColors[player.position] || 'border-l-gray-500 bg-gray-25'}
                       ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}
                       hover:bg-yellow-50 transition-colors
                     `}
                   >
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm text-gray-900 truncate">
+                      <div className="font-semibold text-xs text-gray-900 truncate">
                         {player.name}
                       </div>
                       <div className="flex items-center text-xs text-gray-600 mt-0.5">
                         <span className={`
-                          px-2 py-0.5 rounded-full text-xs font-bold
+                          px-1.5 py-0.5 rounded-full text-xs font-bold
                           ${player.position === 'QB' ? 'bg-purple-200 text-purple-800' : ''}
                           ${player.position === 'RB' ? 'bg-green-200 text-green-800' : ''}
                           ${player.position === 'WR' ? 'bg-blue-200 text-blue-800' : ''}
@@ -186,7 +218,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
                 `}>
                   {/* Week Header */}
                   <div className={`
-                    px-3 py-3 border-b border-gray-300 cursor-pointer
+                    px-2 py-2 border-b border-gray-300 cursor-pointer
                     ${weekIndex === Math.floor(weeks.length / 2) 
                       ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white' 
                       : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
@@ -195,7 +227,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
                   onClick={() => toggleWeekCollapse(week)}
                   >
                     <div className="text-center">
-                      <div className="font-bold text-sm">
+                      <div className="font-bold text-xs">
                         {isCollapsed ? `W${week}` : `Week ${week}`}
                       </div>
                       {!isCollapsed && (
@@ -204,7 +236,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
                             vs LAC
                           </div>
                           <div className={`text-xs ${weekIndex === Math.floor(weeks.length / 2) ? 'text-blue-100' : 'text-gray-500'}`}>
-                            Sun 1:00 PM
+                            Sun 1:00
                           </div>
                         </>
                       )}
@@ -213,12 +245,13 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
 
                   {/* Column Sub-headers */}
                   {!isCollapsed && (
-                    <div className="bg-gray-800 text-white px-2 py-2 border-b border-gray-600">
-                      <div className={`grid grid-cols-4 gap-1 ${getTextSize()}`}>
-                        <div className="text-center font-medium">Stat</div>
-                        <div className="text-center font-medium">Yds</div>
-                        <div className="text-center font-medium">TD</div>
-                        <div className="text-center font-medium">FPts</div>
+                    <div className="bg-gray-800 text-white px-1 py-1.5 border-b border-gray-600">
+                      <div className={`grid gap-0.5 ${getTextSize()}`} style={{ gridTemplateColumns: `repeat(${selectedStats.length}, 1fr)` }}>
+                        {statLabels.map((label, index) => (
+                          <div key={index} className="text-center font-medium truncate" title={label}>
+                            {label}
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -232,7 +265,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
                         <div
                           key={`${player.name}-${week}`}
                           className={`
-                            min-h-[3rem] flex items-center justify-center
+                            min-h-[2.5rem] flex items-center justify-center
                             ${playerIndex % 2 === 0 ? 'bg-white' : 'bg-gray-25'}
                             hover:bg-yellow-50 transition-colors
                           `}
@@ -245,6 +278,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
                             <PlayerStatCell 
                               player={playerWeekData} 
                               zoomLevel={zoomLevel}
+                              selectedStats={selectedStats}
                             />
                           )}
                         </div>
@@ -258,17 +292,17 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) 
         </div>
       </div>
 
-      {/* Footer with summary stats */}
-      <div className="bg-gray-50 px-6 py-3 border-t border-gray-200">
-        <div className="flex justify-between items-center text-sm text-gray-600">
+      {/* Compact Footer */}
+      <div className="bg-gray-50 px-4 py-2 border-t border-gray-200">
+        <div className="flex justify-between items-center text-xs text-gray-600">
           <div>
-            <span className="font-medium">Total Players:</span> {allPlayers.length} • 
-            <span className="font-medium ml-2">Active Weeks:</span> {visibleWeeks.length} • 
-            <span className="font-medium ml-2">Data Points:</span> {allPlayers.length * visibleWeeks.length}
+            <span className="font-medium">Players:</span> {allPlayers.length} • 
+            <span className="font-medium ml-2">Weeks:</span> {visibleWeeks.length} • 
+            <span className="font-medium ml-2">Stats:</span> {selectedStats.length}
           </div>
           <div>
-            <span className="font-medium">Zoom Level:</span> {zoomLevel} • 
-            <span className="font-medium ml-2">Collapsed:</span> {collapsedWeeks.size} weeks
+            <span className="font-medium">Zoom:</span> {zoomLevel} • 
+            <span className="font-medium ml-2">Data Points:</span> {allPlayers.length * visibleWeeks.length * selectedStats.length}
           </div>
         </div>
       </div>

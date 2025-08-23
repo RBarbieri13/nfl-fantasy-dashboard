@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TimelineControls } from "./TimelineControls";
 import { PlayerRowTimeline } from "./PlayerRowTimeline";
@@ -12,6 +12,27 @@ export const TimelineDashboard = () => {
   const [selectedWeeks, setSelectedWeeks] = useState([14, 15, 16, 17, 18]);
   const [selectedSeason, setSelectedSeason] = useState("2024-regular");
   const [collapsedWeeks, setCollapsedWeeks] = useState(new Set());
+  const [selectedStats, setSelectedStats] = useState([]);
+
+  // Load selectedStats from localStorage on mount
+  useEffect(() => {
+    const savedStats = localStorage.getItem('fantasy-selected-stats');
+    if (savedStats) {
+      try {
+        const parsed = JSON.parse(savedStats);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSelectedStats(parsed);
+          return;
+        }
+      } catch (e) {
+        console.error('Error loading saved stats:', e);
+      }
+    }
+    
+    // Default stats if none saved
+    const defaultStats = ['fantasyPoints', 'passCompAtt', 'rushAtt', 'recTargets', 'recCatches'];
+    setSelectedStats(defaultStats);
+  }, []);
 
   // Fetch teams
   const { data: teamsData, isLoading: teamsLoading } = useQuery({
@@ -81,18 +102,18 @@ export const TimelineDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-6">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Fantasy Football Player Timeline
+      <div className="container mx-auto px-4 py-4">
+        {/* Compact Header */}
+        <div className="mb-4">
+          <h1 className="text-2xl font-bold text-gray-900 mb-1">
+            Fantasy Football Timeline
           </h1>
-          <p className="text-gray-600">
-            Player-centric analysis with frozen columns and responsive data density
+          <p className="text-sm text-gray-600">
+            Customizable player analysis with persistent column selection
           </p>
         </div>
 
-        {/* Enhanced Controls */}
+        {/* Compact & Collapsible Controls */}
         <TimelineControls
           selectedTeam={selectedTeam}
           setSelectedTeam={setSelectedTeam}
@@ -103,6 +124,8 @@ export const TimelineDashboard = () => {
           teams={teamsData?.teams || []}
           seasons={seasonsData?.seasons || []}
           isLoading={teamsLoading}
+          selectedStats={selectedStats}
+          setSelectedStats={setSelectedStats}
         />
 
         {/* Player Timeline View */}
@@ -113,6 +136,7 @@ export const TimelineDashboard = () => {
             data={timelineData}
             collapsedWeeks={collapsedWeeks}
             toggleWeekCollapse={toggleWeekCollapse}
+            selectedStats={selectedStats}
           />
         ) : (
           <div className="text-center py-12">
