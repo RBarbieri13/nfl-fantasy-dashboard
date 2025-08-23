@@ -102,7 +102,7 @@ export const TimelineDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-4">
+      <div className="mx-auto px-2 py-3 max-w-[98vw]">
         {/* Compact Header */}
         <div className="mb-4">
           <h1 className="text-2xl font-bold text-gray-900 mb-1">
