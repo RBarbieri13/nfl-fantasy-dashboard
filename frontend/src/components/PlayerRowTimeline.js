@@ -169,7 +169,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
             </div>
             
             {/* Player Header */}
-            <div className="bg-gray-700 text-white px-3 py-1.5 text-xs font-medium border-b border-gray-600">
+            <div className="bg-gray-700 text-white px-2.5 py-1 text-[11px] font-medium border-b border-gray-600">
               <div className="flex justify-between">
                 <span>Name • Pos</span>
                 <span>#</span>
