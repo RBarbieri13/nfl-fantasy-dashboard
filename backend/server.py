@@ -118,121 +118,148 @@ async def get_teams(season: str = "2024-regular"):
 @app.get("/api/timeline")
 async def get_team_timeline(
     team: str = Query(..., description="Team abbreviation (e.g., ATL)"),
-    center_week: int = Query(16, description="Center week for 5-week timeline"),
+    center_week: int = Query(16, description="Center week for timeline"),
     season: str = Query("2024-regular", description="Season")
 ):
-    """Get 5-week timeline data for a specific team"""
+    """Get timeline data for a specific team and week"""
     try:
-        # Calculate week range (5 weeks centered on center_week)
-        start_week = max(1, center_week - 2)
-        end_week = min(18, center_week + 2)
-        weeks = list(range(start_week, end_week + 1))
+        # Get player game logs for this week and team
+        params = {
+            "team": team,
+            "week": center_week,
+            "position": "QB,RB,WR,TE"
+        }
         
-        timeline_data = {}
-        
-        # Fetch data for each week
-        for week in weeks:
-            try:
-                # Get player game logs for this week and team
-                params = {
-                    "team": team,
-                    "week": week,
-                    "position": "QB,RB,WR,TE"
-                }
-                
-                data = await make_msf_request(f"{season}/player_gamelogs.json", params)
-                
-                week_players = []
-                if "gamelogs" in data:
-                    for gamelog in data["gamelogs"]:
-                        player = gamelog.get("player", {})
-                        team_info = gamelog.get("team", {})
-                        game = gamelog.get("game", {})
-                        stats = gamelog.get("stats", {})
+        try:
+            data = await make_msf_request(f"{season}/player_gamelogs.json", params)
+            
+            week_players = []
+            if "gamelogs" in data:
+                for gamelog in data["gamelogs"]:
+                    player = gamelog.get("player", {})
+                    team_info = gamelog.get("team", {})
+                    game = gamelog.get("game", {})
+                    stats = gamelog.get("stats", {})
+                    
+                    # Extract detailed stats
+                    passing = stats.get("passing", {})
+                    rushing = stats.get("rushing", {})
+                    receiving = stats.get("receiving", {})
+                    
+                    player_data = {
+                        "id": player.get("id"),
+                        "name": f"{player.get('firstName', '')} {player.get('lastName', '')}".strip(),
+                        "position": player.get("primaryPosition"),
+                        "jerseyNumber": player.get("jerseyNumber"),
+                        "team": team_info.get("abbreviation"),
+                        "opponent": get_opponent(game, team),
+                        "isHome": is_home_game(game, team),
+                        "gameResult": get_game_result(game, team),
                         
-                        # Extract detailed stats
-                        passing = stats.get("passing", {})
-                        rushing = stats.get("rushing", {})
-                        receiving = stats.get("receiving", {})
+                        # Passing stats
+                        "passing": {
+                            "completions": passing.get("passCompletions", 0),
+                            "attempts": passing.get("passAttempts", 0),
+                            "yards": passing.get("passYards", 0),
+                            "touchdowns": passing.get("passTD", 0),
+                            "interceptions": passing.get("passInt", 0),
+                            "rating": passing.get("qbRating", 0)
+                        },
                         
-                        player_data = {
-                            "id": player.get("id"),
-                            "name": f"{player.get('firstName', '')} {player.get('lastName', '')}".strip(),
-                            "position": player.get("primaryPosition"),
-                            "jerseyNumber": player.get("jerseyNumber"),
-                            "team": team_info.get("abbreviation"),
-                            "opponent": get_opponent(game, team),
-                            "isHome": is_home_game(game, team),
-                            "gameResult": get_game_result(game, team),
-                            
-                            # Passing stats
-                            "passing": {
-                                "completions": passing.get("passCompletions", 0),
-                                "attempts": passing.get("passAttempts", 0),
-                                "yards": passing.get("passYards", 0),
-                                "touchdowns": passing.get("passTD", 0),
-                                "interceptions": passing.get("passInt", 0),
-                                "rating": passing.get("qbRating", 0)
-                            },
-                            
-                            # Rushing stats
-                            "rushing": {
-                                "attempts": rushing.get("rushAttempts", 0),
-                                "yards": rushing.get("rushYards", 0),
-                                "touchdowns": rushing.get("rushTD", 0),
-                                "longRush": rushing.get("rushLong", 0)
-                            },
-                            
-                            # Receiving stats
-                            "receiving": {
-                                "targets": receiving.get("targets", 0),
-                                "receptions": receiving.get("receptions", 0),
-                                "yards": receiving.get("recYards", 0),
-                                "touchdowns": receiving.get("recTD", 0),
-                                "longReception": receiving.get("recLong", 0)
-                            },
-                            
-                            # Fantasy points calculation (standard scoring)
-                            "fantasyPoints": calculate_fantasy_points(stats)
-                        }
+                        # Rushing stats
+                        "rushing": {
+                            "attempts": rushing.get("rushAttempts", 0),
+                            "yards": rushing.get("rushYards", 0),
+                            "touchdowns": rushing.get("rushTD", 0),
+                            "longRush": rushing.get("rushLong", 0)
+                        },
                         
-                        week_players.append(player_data)
-                
-                # Group players by position
-                timeline_data[f"week_{week}"] = {
-                    "week": week,
+                        # Receiving stats
+                        "receiving": {
+                            "targets": receiving.get("targets", 0),
+                            "receptions": receiving.get("receptions", 0),
+                            "yards": receiving.get("recYards", 0),
+                            "touchdowns": receiving.get("recTD", 0),
+                            "longReception": receiving.get("recLong", 0)
+                        },
+                        
+                        # Fantasy points calculation (standard scoring)
+                        "fantasyPoints": calculate_fantasy_points(stats)
+                    }
+                    
+                    week_players.append(player_data)
+            
+            # Group players by position
+            timeline_data = {
+                f"week_{center_week}": {
+                    "week": center_week,
                     "players": group_players_by_position(week_players)
                 }
-                
-            except Exception as week_error:
-                # Use mock data for this week
-                timeline_data[f"week_{week}"] = get_mock_week_data(team, week)
+            }
+            
+        except Exception as week_error:
+            # Use mock data for this week
+            timeline_data = {
+                f"week_{center_week}": get_mock_week_data(team, center_week)
+            }
         
         return {
             "team": team,
             "season": season,
             "centerWeek": center_week,
-            "weeks": weeks,
+            "weeks": [center_week],
             "timeline": timeline_data
         }
         
     except Exception as e:
-        # Fallback to all mock data
-        start_week = max(1, center_week - 2)
-        end_week = min(18, center_week + 2)
-        weeks = list(range(start_week, end_week + 1))
-        
-        timeline_data = {}
-        for week in weeks:
-            timeline_data[f"week_{week}"] = get_mock_week_data(team, week)
+        # Fallback to mock data
+        timeline_data = {
+            f"week_{center_week}": get_mock_week_data(team, center_week)
+        }
         
         return {
             "team": team,
             "season": season,
             "centerWeek": center_week,
-            "weeks": weeks,
+            "weeks": [center_week],
             "timeline": timeline_data
         }
+
+@app.get("/api/week-matchups")
+async def get_week_matchups(
+    team: str = Query(..., description="Team abbreviation"),
+    season: str = Query("2024-regular", description="Season")
+):
+    """Get matchup information for all weeks for a team"""
+    try:
+        # In a real implementation, this would fetch from MySportsFeeds schedule API
+        # For now, return mock matchup data
+        matchups = {}
+        opponents = ["BUF", "MIA", "NYJ", "CIN", "BAL", "CLE", "PIT", "HOU", "IND", "TEN", "JAX", "KC", "LAC", "LV", "DEN"]
+        
+        for week in range(1, 19):
+            import random
+            opponent = random.choice([o for o in opponents if o != team])
+            is_home = random.choice([True, False])
+            
+            # Mock game times
+            times = ["Sun 1:00 PM", "Sun 4:05 PM", "Sun 8:20 PM", "Mon 8:15 PM", "Thu 8:15 PM"]
+            game_time = random.choice(times)
+            
+            # Mock over/under totals
+            total = round(random.uniform(42.5, 52.5) * 2) / 2  # Round to nearest 0.5
+            
+            matchups[week] = {
+                "opponent": f"{'vs' if is_home else '@'} {opponent}",
+                "time": game_time,
+                "total": total,
+                "isHome": is_home
+            }
+        
+        return {"team": team, "season": season, "matchups": matchups}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 def get_mock_week_data(team: str, week: int) -> dict:
     """Generate mock data for a specific week and team"""
