@@ -162,6 +162,9 @@ button:focus {
 }
 
 /* Responsive data density */
+/* Reduce default paddings to maximize grid width */
+.container { max-width: 100%; }
+
 @media (max-width: 1200px) {
   .responsive-compact {
     font-size: 0.75rem;
