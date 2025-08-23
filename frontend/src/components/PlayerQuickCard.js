@@ -47,7 +47,7 @@ export const PlayerQuickCard = ({ open, onOpenChange, playerKey, timeline, weeks
     }
   );
 
-  const avg = (v) => (totals.games ? (v / totals.games) : 0);
+  const avg = (v) => (totals.games ? v / totals.games : 0);
 
   const first = perWeek[0] || {};
 
@@ -67,72 +67,72 @@ export const PlayerQuickCard = ({ open, onOpenChange, playerKey, timeline, weeks
   };
 
   return (
-    &lt;Dialog.Root open={open} onOpenChange={onOpenChange}&gt;
-      &lt;Dialog.Portal&gt;
-        &lt;Dialog.Overlay className="fixed inset-0 bg-black/40" /&gt;
-        &lt;Dialog.Content className="fixed left-1/2 top-14 -translate-x-1/2 w-[540px] max-w-[95vw] rounded-lg bg-white shadow-2xl border border-gray-200"&gt;
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/40" />
+        <Dialog.Content className="fixed left-1/2 top-14 -translate-x-1/2 w-[540px] max-w-[95vw] rounded-lg bg-white shadow-2xl border border-gray-200">
           {/* Header */}
-          &lt;div className="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between"&gt;
-            &lt;div className="min-w-0"&gt;
-              &lt;div className="flex items-center gap-2"&gt;
-                &lt;span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeByPos(position)}`}&gt;{position}&lt;/span&gt;
-                &lt;Dialog.Title className="text-base font-semibold truncate" title={name}&gt;{name}&lt;/Dialog.Title&gt;
-              &lt;/div&gt;
-              &lt;div className="text-xs text-gray-600 mt-1"&gt;
+          <div className="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeByPos(position)}`}>{position}</span>
+                <Dialog.Title className="text-base font-semibold truncate" title={name}>{name}</Dialog.Title>
+              </div>
+              <div className="text-xs text-gray-600 mt-1">
                 {first.team ? `${first.team} ` : ""}
                 {first.jerseyNumber ? `#${first.jerseyNumber}` : ""}
                 {" "}
                 • {totals.games} games in view
-              &lt;/div&gt;
-            &lt;/div&gt;
-            &lt;Dialog.Close className="text-gray-500 hover:text-gray-800 text-sm px-2 py-1"&gt;✕&lt;/Dialog.Close&gt;
-          &lt;/div&gt;
+              </div>
+            </div>
+            <Dialog.Close className="text-gray-500 hover:text-gray-800 text-sm px-2 py-1">✕</Dialog.Close>
+          </div>
 
           {/* Body */}
-          &lt;div className="p-4 space-y-3"&gt;
+          <div className="p-4 space-y-3">
             {/* Summary Tiles */}
-            &lt;div className="grid grid-cols-3 gap-3"&gt;
-              &lt;div className="rounded-md border border-gray-200 p-3"&gt;
-                &lt;div className="text-[10px] text-gray-500 uppercase"&gt;Avg FPts&lt;/div&gt;
-                &lt;div className="text-xl font-bold text-gray-900"&gt;{avg(totals.fantasyPoints).toFixed(1)}&lt;/div&gt;
-              &lt;/div&gt;
-              &lt;div className="rounded-md border border-gray-200 p-3"&gt;
-                &lt;div className="text-[10px] text-gray-500 uppercase"&gt;Usage&lt;/div&gt;
-                &lt;div className="text-sm text-gray-900"&gt;
-                  {position === "QB" &amp;&amp; (&lt;span&gt;{avg(totals.passYards).toFixed(0)} PYds • {avg(totals.passTD).toFixed(1)} TD • {avg(totals.passInt).toFixed(1)} INT&lt;/span&gt;)}
-                  {position === "RB" &amp;&amp; (&lt;span&gt;{avg(totals.rushYards).toFixed(0)} RYds • {avg(totals.rushTD).toFixed(1)} TD&lt;/span&gt;)}
-                  {position === "WR" &amp;&amp; (&lt;span&gt;{avg(totals.targets).toFixed(1)} Tgt • {avg(totals.receptions).toFixed(1)} Rec • {avg(totals.recYards).toFixed(0)} Yds&lt;/span&gt;)}
-                  {position === "TE" &amp;&amp; (&lt;span&gt;{avg(totals.targets).toFixed(1)} Tgt • {avg(totals.receptions).toFixed(1)} Rec • {avg(totals.recYards).toFixed(0)} Yds&lt;/span&gt;)}
-                &lt;/div&gt;
-              &lt;/div&gt;
-              &lt;div className="rounded-md border border-gray-200 p-3"&gt;
-                &lt;div className="text-[10px] text-gray-500 uppercase"&gt;Totals (in view)&lt;/div&gt;
-                &lt;div className="text-sm text-gray-900"&gt;
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-md border border-gray-200 p-3">
+                <div className="text-[10px] text-gray-500 uppercase">Avg FPts</div>
+                <div className="text-xl font-bold text-gray-900">{avg(totals.fantasyPoints).toFixed(1)}</div>
+              </div>
+              <div className="rounded-md border border-gray-200 p-3">
+                <div className="text-[10px] text-gray-500 uppercase">Usage</div>
+                <div className="text-sm text-gray-900">
+                  {position === "QB" && (<span>{avg(totals.passYards).toFixed(0)} PYds • {avg(totals.passTD).toFixed(1)} TD • {avg(totals.passInt).toFixed(1)} INT</span>)}
+                  {position === "RB" && (<span>{avg(totals.rushYards).toFixed(0)} RYds • {avg(totals.rushTD).toFixed(1)} TD</span>)}
+                  {position === "WR" && (<span>{avg(totals.targets).toFixed(1)} Tgt • {avg(totals.receptions).toFixed(1)} Rec • {avg(totals.recYards).toFixed(0)} Yds</span>)}
+                  {position === "TE" && (<span>{avg(totals.targets).toFixed(1)} Tgt • {avg(totals.receptions).toFixed(1)} Rec • {avg(totals.recYards).toFixed(0)} Yds</span>)}
+                </div>
+              </div>
+              <div className="rounded-md border border-gray-200 p-3">
+                <div className="text-[10px] text-gray-500 uppercase">Totals (in view)</div>
+                <div className="text-sm text-gray-900">
                   {totals.fantasyPoints.toFixed(1)} FPts • {totals.games}G
-                &lt;/div&gt;
-              &lt;/div&gt;
-            &lt;/div&gt;
+                </div>
+              </div>
+            </div>
 
             {/* Sparkline-like list of weeks */}
-            &lt;div className="rounded-md border border-gray-200"&gt;
-              &lt;div className="px-3 py-2 border-b border-gray-200 text-[10px] text-gray-600 uppercase"&gt;Recent weeks&lt;/div&gt;
-              &lt;div className="max-h-52 overflow-y-auto divide-y divide-gray-100"&gt;
-                {perWeek.length === 0 &amp;&amp; (
-                  &lt;div className="px-3 py-3 text-sm text-gray-500"&gt;No games for selected weeks&lt;/div&gt;
+            <div className="rounded-md border border-gray-200">
+              <div className="px-3 py-2 border-b border-gray-200 text-[10px] text-gray-600 uppercase">Recent weeks</div>
+              <div className="max-h-52 overflow-y-auto divide-y divide-gray-100">
+                {perWeek.length === 0 && (
+                  <div className="px-3 py-3 text-sm text-gray-500">No games for selected weeks</div>
                 )}
-                {perWeek.map((w) =&gt; (
-                  &lt;div key={w.week} className="px-3 py-2 text-sm flex items-center justify-between"&gt;
-                    &lt;div className="text-gray-700"&gt;Week {w.week} {w.isHome ? 'vs' : '@'} {w.opponent}&lt;/div&gt;
-                    &lt;div className={`font-mono ${Number(w.fantasyPoints) &gt;= 20 ? 'text-green-700 font-bold' : Number(w.fantasyPoints) &gt;= 10 ? 'text-yellow-600 font-medium' : 'text-red-600'}`}&gt;
+                {perWeek.map((w) => (
+                  <div key={w.week} className="px-3 py-2 text-sm flex items-center justify-between">
+                    <div className="text-gray-700">Week {w.week} {w.isHome ? 'vs' : '@'} {w.opponent}</div>
+                    <div className={`font-mono ${Number(w.fantasyPoints) >= 20 ? 'text-green-700 font-bold' : Number(w.fantasyPoints) >= 10 ? 'text-yellow-600 font-medium' : 'text-red-600'}`}>
                       {Number(w.fantasyPoints || 0).toFixed(1)}
-                    &lt;/div&gt;
-                  &lt;/div&gt;
+                    </div>
+                  </div>
                 ))}
-              &lt;/div&gt;
-            &lt;/div&gt;
-          &lt;/div&gt;
-        &lt;/Dialog.Content&gt;
-      &lt;/Dialog.Portal&gt;
-    &lt;/Dialog.Root&gt;
+              </div>
+            </div>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };
