@@ -75,8 +75,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
   };
 
   const getColumnWidth = () => {
-    const baseWidth = selectedStats.length <= 3 ? 'w-24' : selectedStats.length <= 5 ? 'w-32' : 'w-40';
-    
+    const baseWidth = selectedStats.length <= 3 ? 'w-24' : selectedStats.length <= 5 ? 'w-28' : 'w-32';
     switch (zoomLevel) {
       case 'compact': return selectedStats.length <= 3 ? 'w-20' : 'w-24';
       case 'expanded': return selectedStats.length <= 3 ? 'w-32' : 'w-40';
