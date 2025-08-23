@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TimelineControls } from "./TimelineControls";
-import { WeeklyTimeline } from "./WeeklyTimeline";
+import { PlayerRowTimeline } from "./PlayerRowTimeline";
 import { LoadingSpinner } from "./LoadingSpinner";
 import { ErrorMessage } from "./ErrorMessage";
 
@@ -9,8 +9,9 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 export const TimelineDashboard = () => {
   const [selectedTeam, setSelectedTeam] = useState("ATL");
-  const [centerWeek, setCenterWeek] = useState(16);
+  const [selectedWeeks, setSelectedWeeks] = useState([14, 15, 16, 17, 18]);
   const [selectedSeason, setSelectedSeason] = useState("2024-regular");
+  const [collapsedWeeks, setCollapsedWeeks] = useState(new Set());
 
   // Fetch teams
   const { data: teamsData, isLoading: teamsLoading } = useQuery({
@@ -22,17 +23,36 @@ export const TimelineDashboard = () => {
     },
   });
 
-  // Fetch timeline data
+  // Fetch timeline data for all selected weeks
   const { data: timelineData, isLoading: timelineLoading, error } = useQuery({
-    queryKey: ["timeline", selectedTeam, centerWeek, selectedSeason],
+    queryKey: ["timeline", selectedTeam, selectedWeeks, selectedSeason],
     queryFn: async () => {
-      const response = await fetch(
-        `${BACKEND_URL}/api/timeline?team=${selectedTeam}&center_week=${centerWeek}&season=${selectedSeason}`
-      );
-      if (!response.ok) throw new Error("Failed to fetch timeline data");
-      return response.json();
+      // Fetch data for all selected weeks
+      const weekPromises = selectedWeeks.map(async (week) => {
+        const response = await fetch(
+          `${BACKEND_URL}/api/timeline?team=${selectedTeam}&center_week=${week}&season=${selectedSeason}`
+        );
+        if (!response.ok) throw new Error(`Failed to fetch data for week ${week}`);
+        const data = await response.json();
+        return { week, data: data.timeline[`week_${week}`] };
+      });
+      
+      const weekResults = await Promise.all(weekPromises);
+      
+      // Organize data by week
+      const timeline = {};
+      weekResults.forEach(({ week, data }) => {
+        timeline[`week_${week}`] = data;
+      });
+      
+      return {
+        team: selectedTeam,
+        season: selectedSeason,
+        weeks: selectedWeeks,
+        timeline
+      };
     },
-    enabled: !!selectedTeam,
+    enabled: !!selectedTeam && selectedWeeks.length > 0,
   });
 
   // Fetch seasons
@@ -45,6 +65,16 @@ export const TimelineDashboard = () => {
     },
   });
 
+  const toggleWeekCollapse = (week) => {
+    const newCollapsed = new Set(collapsedWeeks);
+    if (newCollapsed.has(week)) {
+      newCollapsed.delete(week);
+    } else {
+      newCollapsed.add(week);
+    }
+    setCollapsedWeeks(newCollapsed);
+  };
+
   if (error) {
     return <ErrorMessage error={error} />;
   }
@@ -55,19 +85,19 @@ export const TimelineDashboard = () => {
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Fantasy Football Timeline Dashboard
+            Fantasy Football Player Timeline
           </h1>
           <p className="text-gray-600">
-            Week-by-week player performance analysis with maximum data density
+            Player-centric analysis with frozen columns and responsive data density
           </p>
         </div>
 
-        {/* Controls */}
+        {/* Enhanced Controls */}
         <TimelineControls
           selectedTeam={selectedTeam}
           setSelectedTeam={setSelectedTeam}
-          centerWeek={centerWeek}
-          setCenterWeek={setCenterWeek}
+          selectedWeeks={selectedWeeks}
+          setSelectedWeeks={setSelectedWeeks}
           selectedSeason={selectedSeason}
           setSelectedSeason={setSelectedSeason}
           teams={teamsData?.teams || []}
@@ -75,14 +105,18 @@ export const TimelineDashboard = () => {
           isLoading={teamsLoading}
         />
 
-        {/* Timeline View */}
+        {/* Player Timeline View */}
         {timelineLoading ? (
           <LoadingSpinner />
         ) : timelineData ? (
-          <WeeklyTimeline data={timelineData} />
+          <PlayerRowTimeline 
+            data={timelineData}
+            collapsedWeeks={collapsedWeeks}
+            toggleWeekCollapse={toggleWeekCollapse}
+          />
         ) : (
           <div className="text-center py-12">
-            <p className="text-gray-500">Select a team to view timeline data</p>
+            <p className="text-gray-500">Select a team and weeks to view timeline data</p>
           </div>
         )}
       </div>

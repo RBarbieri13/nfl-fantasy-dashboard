@@ -1,0 +1,277 @@
+import React, { useState, useEffect } from "react";
+import { PlayerStatCell } from "./PlayerStatCell";
+
+export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse }) => {
+  const { timeline, weeks, team } = data;
+  const [zoomLevel, setZoomLevel] = useState('normal');
+
+  // Detect zoom level based on viewport width and browser zoom
+  useEffect(() => {
+    const handleResize = () => {
+      const width = window.innerWidth;
+      const actualWidth = window.screen.width;
+      const zoomRatio = width / actualWidth;
+      
+      if (width < 1200 || zoomRatio > 1.2) {
+        setZoomLevel('compact');
+      } else if (width > 1600 && zoomRatio < 0.9) {
+        setZoomLevel('expanded');
+      } else {
+        setZoomLevel('normal');
+      }
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Combine all players from all weeks and create consistent ordering
+  const getAllPlayers = () => {
+    const playerMap = new Map();
+    
+    weeks.forEach(week => {
+      const weekData = timeline[`week_${week}`];
+      if (weekData?.players) {
+        ['QB', 'RB', 'WR', 'TE'].forEach(position => {
+          if (weekData.players[position]) {
+            weekData.players[position].forEach(player => {
+              const key = `${player.name}-${position}`;
+              if (!playerMap.has(key)) {
+                playerMap.set(key, {
+                  ...player,
+                  position,
+                  sortOrder: getSortOrder(position, player.name)
+                });
+              }
+            });
+          }
+        });
+      }
+    });
+    
+    return Array.from(playerMap.values()).sort((a, b) => a.sortOrder - b.sortOrder);
+  };
+
+  const getSortOrder = (position, name) => {
+    const positionOrder = { QB: 0, RB: 100, WR: 200, TE: 300 };
+    const baseOrder = positionOrder[position] || 400;
+    
+    // Add name-based ordering within position
+    const nameOrder = name.charCodeAt(0);
+    return baseOrder + nameOrder;
+  };
+
+  const getPlayerDataForWeek = (player, week) => {
+    const weekData = timeline[`week_${week}`];
+    if (!weekData?.players?.[player.position]) return null;
+    
+    return weekData.players[player.position].find(p => 
+      p.name === player.name && p.position === player.position
+    );
+  };
+
+  const getColumnWidth = () => {
+    switch (zoomLevel) {
+      case 'compact': return 'w-24';
+      case 'expanded': return 'w-40';
+      default: return 'w-32';
+    }
+  };
+
+  const getTextSize = () => {
+    switch (zoomLevel) {
+      case 'compact': return 'text-xs';
+      case 'expanded': return 'text-sm';
+      default: return 'text-xs';
+    }
+  };
+
+  const allPlayers = getAllPlayers();
+  const visibleWeeks = weeks.filter(week => !collapsedWeeks.has(week));
+
+  return (
+    <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">{team} Player Performance Timeline</h2>
+            <p className="text-gray-300 text-sm mt-1">
+              {allPlayers.length} players • {visibleWeeks.length} weeks • Responsive density
+            </p>
+          </div>
+          <div className="text-right">
+            <div className="text-sm text-gray-300 mb-1">Zoom: {zoomLevel}</div>
+            <div className="text-3xl font-bold text-blue-400">{visibleWeeks.length}</div>
+            <div className="text-xs text-gray-300">ACTIVE WEEKS</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Timeline Table */}
+      <div className="overflow-x-auto">
+        <div className="inline-flex min-w-full">
+          {/* Frozen Player Column */}
+          <div className="flex-none w-48 bg-gray-50 border-r-2 border-gray-300 sticky left-0 z-10">
+            {/* Header */}
+            <div className="bg-gray-800 text-white px-4 py-3 border-b border-gray-600">
+              <h3 className="font-bold text-sm">PLAYERS</h3>
+              <p className="text-xs text-gray-300">{allPlayers.length} Active</p>
+            </div>
+            
+            {/* Position Headers */}
+            <div className="bg-gray-700 text-white px-4 py-2 text-xs font-medium border-b border-gray-600">
+              <div className="flex justify-between">
+                <span>Name • Pos</span>
+                <span>#</span>
+              </div>
+            </div>
+
+            {/* Player Rows */}
+            <div className="divide-y divide-gray-200">
+              {allPlayers.map((player, index) => {
+                const positionColors = {
+                  QB: 'border-l-purple-500 bg-purple-25',
+                  RB: 'border-l-green-500 bg-green-25',
+                  WR: 'border-l-blue-500 bg-blue-25',
+                  TE: 'border-l-orange-500 bg-orange-25'
+                };
+
+                return (
+                  <div
+                    key={`${player.name}-${player.position}`}
+                    className={`
+                      px-4 py-3 border-l-4 min-h-[3rem] flex items-center justify-between
+                      ${positionColors[player.position] || 'border-l-gray-500 bg-gray-25'}
+                      ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}
+                      hover:bg-yellow-50 transition-colors
+                    `}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-sm text-gray-900 truncate">
+                        {player.name}
+                      </div>
+                      <div className="flex items-center text-xs text-gray-600 mt-0.5">
+                        <span className={`
+                          px-2 py-0.5 rounded-full text-xs font-bold
+                          ${player.position === 'QB' ? 'bg-purple-200 text-purple-800' : ''}
+                          ${player.position === 'RB' ? 'bg-green-200 text-green-800' : ''}
+                          ${player.position === 'WR' ? 'bg-blue-200 text-blue-800' : ''}
+                          ${player.position === 'TE' ? 'bg-orange-200 text-orange-800' : ''}
+                        `}>
+                          {player.position}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-gray-500 font-mono">
+                      #{player.jerseyNumber || '??'}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Week Columns */}
+          <div className="flex">
+            {weeks.map((week, weekIndex) => {
+              const isCollapsed = collapsedWeeks.has(week);
+              
+              return (
+                <div key={week} className={`
+                  flex-none border-r border-gray-200 
+                  ${isCollapsed ? 'w-12' : getColumnWidth()}
+                  ${weekIndex === Math.floor(weeks.length / 2) ? 'bg-blue-50 border-blue-200' : 'bg-white'}
+                `}>
+                  {/* Week Header */}
+                  <div className={`
+                    px-3 py-3 border-b border-gray-300 cursor-pointer
+                    ${weekIndex === Math.floor(weeks.length / 2) 
+                      ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white' 
+                      : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
+                    }
+                  `}
+                  onClick={() => toggleWeekCollapse(week)}
+                  >
+                    <div className="text-center">
+                      <div className="font-bold text-sm">
+                        {isCollapsed ? `W${week}` : `Week ${week}`}
+                      </div>
+                      {!isCollapsed && (
+                        <>
+                          <div className={`text-xs ${weekIndex === Math.floor(weeks.length / 2) ? 'text-blue-100' : 'text-gray-600'}`}>
+                            vs LAC
+                          </div>
+                          <div className={`text-xs ${weekIndex === Math.floor(weeks.length / 2) ? 'text-blue-100' : 'text-gray-500'}`}>
+                            Sun 1:00 PM
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Column Sub-headers */}
+                  {!isCollapsed && (
+                    <div className="bg-gray-800 text-white px-2 py-2 border-b border-gray-600">
+                      <div className={`grid grid-cols-4 gap-1 ${getTextSize()}`}>
+                        <div className="text-center font-medium">Stat</div>
+                        <div className="text-center font-medium">Yds</div>
+                        <div className="text-center font-medium">TD</div>
+                        <div className="text-center font-medium">FPts</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Player Data Rows */}
+                  <div className="divide-y divide-gray-100">
+                    {allPlayers.map((player, playerIndex) => {
+                      const playerWeekData = getPlayerDataForWeek(player, week);
+                      
+                      return (
+                        <div
+                          key={`${player.name}-${week}`}
+                          className={`
+                            min-h-[3rem] flex items-center justify-center
+                            ${playerIndex % 2 === 0 ? 'bg-white' : 'bg-gray-25'}
+                            hover:bg-yellow-50 transition-colors
+                          `}
+                        >
+                          {isCollapsed ? (
+                            <div className="text-xs text-gray-500 font-mono">
+                              {playerWeekData?.fantasyPoints ? playerWeekData.fantasyPoints.toFixed(0) : '-'}
+                            </div>
+                          ) : (
+                            <PlayerStatCell 
+                              player={playerWeekData} 
+                              zoomLevel={zoomLevel}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Footer with summary stats */}
+      <div className="bg-gray-50 px-6 py-3 border-t border-gray-200">
+        <div className="flex justify-between items-center text-sm text-gray-600">
+          <div>
+            <span className="font-medium">Total Players:</span> {allPlayers.length} • 
+            <span className="font-medium ml-2">Active Weeks:</span> {visibleWeeks.length} • 
+            <span className="font-medium ml-2">Data Points:</span> {allPlayers.length * visibleWeeks.length}
+          </div>
+          <div>
+            <span className="font-medium">Zoom Level:</span> {zoomLevel} • 
+            <span className="font-medium ml-2">Collapsed:</span> {collapsedWeeks.size} weeks
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
