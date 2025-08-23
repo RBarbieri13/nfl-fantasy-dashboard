@@ -191,7 +191,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
                     >
                       {player.name}
                     </button>
-                    <div className="flex items-center text-[10px] text-gray-600 mt-0.5 gap-1">
+                    <div className="flex items-center text-[10px] leading-3 text-gray-600 mt-0.5 gap-1">
                       <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${player.position === 'QB' ? 'bg-purple-200 text-purple-800' : ''} ${player.position === 'RB' ? 'bg-green-200 text-green-800' : ''} ${player.position === 'WR' ? 'bg-blue-200 text-blue-800' : ''} ${player.position === 'TE' ? 'bg-orange-200 text-orange-800' : ''}`}>
                         {player.position}
                       </span>
