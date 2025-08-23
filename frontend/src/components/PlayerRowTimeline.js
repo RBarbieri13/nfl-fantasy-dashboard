@@ -185,7 +185,7 @@ export const PlayerRowTimeline = ({ data, collapsedWeeks, toggleWeekCollapse, se
                 >
                   <div className="flex-1 min-w-0">
                     <button
-                      className="font-semibold text-xs text-gray-900 truncate underline decoration-dotted hover:text-blue-700"
+                      className="font-semibold text-[11px] leading-4 text-gray-900 truncate underline decoration-dotted hover:text-blue-700"
                       title="Open player quick card"
                       onClick={() => openQuickCard(player)}
                     >
