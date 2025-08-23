@@ -3,14 +3,17 @@ import React from "react";
 export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
   if (!player) {
     return (
-      <div className="px-1 py-1 text-center w-full">
-        <div className="text-gray-400 text-xs">BYE</div>
-      </div>
+      &lt;div className="px-1 py-1 text-center w-full"&gt;
+        &lt;div className="text-gray-400 text-xs"&gt;BYE&lt;/div&gt;
+      &lt;/div&gt;
     );
   }
 
+  // Helpers
+  const clamp = (v, min, max) =&gt; Math.max(min, Math.min(max, v));
+
   // Get stat value based on stat ID
-  const getStatValue = (statId) => {
+  const getStatValue = (statId) =&gt; {
     switch (statId) {
       case 'fantasyPoints':
         return (player.fantasyPoints || 0).toFixed(1);
@@ -49,7 +52,7 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
       case 'targetShare':
         return '12%'; // Mock data
       case 'redZone':
-        return `${(player.receiving?.targets || 0) > 5 ? '2' : '1'}/${(player.rushing?.attempts || 0) > 10 ? '1' : '0'}`;
+        return `${(player.receiving?.targets || 0) &gt; 5 ? '2' : '1'}/${(player.rushing?.attempts || 0) &gt; 10 ? '1' : '0'}`;
       case 'snapCount':
         return Math.floor(Math.random() * 40) + 30; // Mock data
       case 'snapPct':
@@ -59,32 +62,113 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
     }
   };
 
-  // Get color for specific stats
-  const getStatColor = (statId, value) => {
+  // Conditional formatting colors
+  const getStatColor = (statId, value) =&gt; {
+    const num = Number(String(value).replace(/[^0-9.\-]/g, '')) || 0;
+
     if (statId === 'fantasyPoints') {
-      const numValue = parseFloat(value);
-      if (numValue >= 20) return 'text-green-700 font-bold';
-      if (numValue >= 15) return 'text-green-600 font-semibold';
-      if (numValue >= 10) return 'text-yellow-600 font-medium';
-      if (numValue >= 5) return 'text-orange-600';
+      if (num &gt;= 25) return 'text-green-700 font-extrabold';
+      if (num &gt;= 18) return 'text-green-700 font-bold';
+      if (num &gt;= 12) return 'text-green-600 font-semibold';
+      if (num &gt;= 8) return 'text-yellow-600 font-medium';
+      if (num &gt;= 4) return 'text-orange-600';
       return 'text-red-600';
     }
-    
+
     if (statId === 'gameResult') {
       if (value === 'W') return 'text-green-600';
       if (value === 'L') return 'text-red-600';
       return 'text-gray-500';
     }
-    
-    return 'text-gray-800';
+
+    if (statId === 'passCompAtt') {
+      const a = player.passing?.attempts || 0;
+      const c = player.passing?.completions || 0;
+      const pct = a ? (c / a) * 100 : 0;
+      if (pct &gt;= 70) return 'text-green-700 font-semibold';
+      if (pct &gt;= 65) return 'text-green-600';
+      if (pct &gt;= 60) return 'text-yellow-600';
+      if (pct &gt;= 55) return 'text-orange-600';
+      return 'text-red-600';
+    }
+
+    const positive = (good, avg, poor) =&gt; {
+      if (num &gt;= good) return 'text-green-700 font-semibold';
+      if (num &gt;= avg) return 'text-yellow-600';
+      if (num &gt;= poor) return 'text-orange-600';
+      return 'text-red-600';
+    };
+
+    const negative = (bad, meh) =&gt; {
+      if (num &gt;= bad) return 'text-red-700 font-semibold';
+      if (num &gt;= meh) return 'text-orange-600';
+      return 'text-gray-700';
+    };
+
+    switch (statId) {
+      case 'passYards':
+        return positive(300, 250, 180);
+      case 'passTD':
+        return positive(3, 2, 1);
+      case 'passInt':
+        return negative(2, 1);
+      case 'passRating':
+        return positive(110, 95, 85);
+      case 'rushAtt':
+        return positive(20, 15, 8);
+      case 'rushYards':
+        return positive(100, 70, 40);
+      case 'rushTD':
+        return positive(2, 1, 0);
+      case 'recTargets':
+        return positive(12, 8, 5);
+      case 'recCatches':
+        // color by catch rate if targets available
+        const t = player.receiving?.targets || 0;
+        const r = player.receiving?.receptions || 0;
+        const cr = t ? (r / t) * 100 : 0;
+        if (cr &gt;= 75 &amp;&amp; r &gt;= 7) return 'text-green-700 font-semibold';
+        if (cr &gt;= 65 &amp;&amp; r &gt;= 5) return 'text-green-600';
+        if (cr &gt;= 55) return 'text-yellow-600';
+        if (cr &gt;= 45) return 'text-orange-600';
+        return 'text-red-600';
+      case 'recYards':
+        return positive(100, 70, 40);
+      case 'recTD':
+        return positive(2, 1, 0);
+      default:
+        return 'text-gray-800';
+    }
+  };
+
+  // Tooltip text to enrich condensed layout
+  const getTooltip = (statId, value) =&gt; {
+    if (statId === 'passCompAtt') {
+      const a = player.passing?.attempts || 0;
+      const c = player.passing?.completions || 0;
+      const pct = a ? ((c / a) * 100).toFixed(1) : '0.0';
+      return `Comp/Att: ${c}/${a} (${pct}%)`;
+    }
+    if (statId === 'recCatches') {
+      const t = player.receiving?.targets || 0;
+      const r = player.receiving?.receptions || 0;
+      const pct = t ? ((r / t) * 100).toFixed(1) : '0.0';
+      return `Rec/Tgt: ${r}/${t} (${pct}%)`;
+    }
+    if (statId === 'opponent') {
+      return `${player.isHome ? 'Home vs ' : 'Away @ '}${player.opponent || ''}`;
+    }
+    if (statId === 'fantasyPoints') {
+      return `Fantasy Points: ${value}`;
+    }
+    return `${statId}: ${value}`;
   };
 
   // Responsive sizing based on zoom level and number of stats
-  const getTextSize = () => {
-    if (selectedStats.length > 6) {
-      return zoomLevel === 'compact' ? 'text-xs' : 'text-xs';
+  const getTextSize = () =&gt; {
+    if (selectedStats.length &gt; 6) {
+      return zoomLevel === 'compact' ? 'text-[10px]' : 'text-xs';
     }
-    
     switch (zoomLevel) {
       case 'compact': return 'text-xs';
       case 'expanded': return 'text-sm';
@@ -92,11 +176,10 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
     }
   };
 
-  const getPadding = () => {
-    if (selectedStats.length > 6) {
+  const getPadding = () =&gt; {
+    if (selectedStats.length &gt; 6) {
       return 'px-0.5 py-1';
     }
-    
     switch (zoomLevel) {
       case 'compact': return 'px-1 py-1';
       case 'expanded': return 'px-2 py-1.5';
@@ -105,52 +188,51 @@ export const PlayerStatCell = ({ player, zoomLevel, selectedStats }) => {
   };
 
   // For collapsed view, show only fantasy points
-  if (selectedStats.length === 1 && selectedStats[0] === 'fantasyPoints') {
+  if (selectedStats.length === 1 &amp;&amp; selectedStats[0] === 'fantasyPoints') {
     const fpValue = getStatValue('fantasyPoints');
     return (
-      <div className={`${getPadding()} text-center`}>
-        <div className={`${getStatColor('fantasyPoints', fpValue)} font-mono font-bold ${getTextSize()}`}>
+      &lt;div className={`${getPadding()} text-center`}&gt;
+        &lt;div className={`${getStatColor('fantasyPoints', fpValue)} font-mono font-bold ${getTextSize()}`}&gt;
           {fpValue}
-        </div>
-      </div>
+        &lt;/div&gt;
+      &lt;/div&gt;
     );
   }
 
   return (
-    <div className={`${getPadding()} w-full`}>
-      <div 
+    &lt;div className={`${getPadding()} w-full`}&gt;
+      &lt;div 
         className={`grid gap-0.5 ${getTextSize()}`} 
         style={{ gridTemplateColumns: `repeat(${selectedStats.length}, 1fr)` }}
-      >
-        {selectedStats.map((statId, index) => {
+      &gt;
+        {selectedStats.map((statId) =&gt; {
           const value = getStatValue(statId);
           const color = getStatColor(statId, value);
+          const tip = getTooltip(statId, value);
           
           return (
-            <div key={statId} className="text-center">
-              <div className={`font-mono font-medium truncate ${color}`} title={`${statId}: ${value}`}>
-                {value}
-              </div>
-            </div>
+            &lt;div key={statId} className="text-center stat-cell" title={tip}&gt;
+              &lt;div className={`font-mono font-medium truncate ${color}`}&gt;{value}&lt;/div&gt;
+            &lt;/div&gt;
           );
         })}
-      </div>
+      &lt;/div&gt;
       
       {/* Additional context for expanded view with fewer stats */}
-      {zoomLevel === 'expanded' && selectedStats.length <= 4 && (
-        <div className="mt-0.5 text-xs text-gray-500 text-center">
-          {player.opponent && (
-            <span className="font-mono">
+      {zoomLevel === 'expanded' &amp;&amp; selectedStats.length &lt;= 4 &amp;&amp; (
+        &lt;div className="mt-0.5 text-xs text-gray-500 text-center"&gt;
+          {player.opponent &amp;&amp; (
+            &lt;span className="font-mono"&gt;
               {player.isHome ? 'vs' : '@'}{player.opponent}
-              {player.gameResult && (
-                <span className={`ml-1 ${player.gameResult.result === 'W' ? 'text-green-600' : 'text-red-600'}`}>
+              {player.gameResult &amp;&amp; (
+                &lt;span className={`ml-1 ${player.gameResult.result === 'W' ? 'text-green-600' : 'text-red-600'}`}&gt;
                   {player.gameResult.result}
-                </span>
+                &lt;/span&gt;
               )}
-            </span>
+            &lt;/span&gt;
           )}
-        </div>
+        &lt;/div&gt;
       )}
-    </div>
+    &lt;/div&gt;
   );
 };
