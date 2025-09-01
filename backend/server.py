@@ -561,6 +561,55 @@ def group_players_by_position(players: list) -> dict:
 async def get_seasons():
     """Get available seasons"""
     # For now, return recent seasons
+
+# -------- Draft Prep Models & Routes ---------
+class DraftPrepPayload(BaseModel):
+    raw: str
+    content: dict
+    leagueConfig: dict | None = None
+
+@app.get("/api/draftprep")
+async def get_draft_prep():
+    """Return the latest saved draft prep document. Fallback to empty structure."""
+    if not draftprep_col:
+        return {"content": {"sections": [], "meta": {}}, "versions": []}
+    doc = await draftprep_col.find_one(sort=[("_id", -1)])
+    if not doc:
+        return {"content": {"sections": [], "meta": {}}, "versions": []}
+    # Convert ObjectId to str for _id
+    doc["_id"] = str(doc["_id"]) if "_id" in doc else None
+    return doc
+
+@app.post("/api/draftprep")
+async def save_draft_prep(payload: DraftPrepPayload):
+    """Save a new draft prep version. Keep last 10 versions."""
+    if not draftprep_col:
+        raise HTTPException(status_code=500, detail="Database not configured")
+
+    now = datetime.utcnow().isoformat()
+    doc = {
+        "raw": payload.raw,
+        "content": payload.content,
+        "leagueConfig": payload.leagueConfig,
+        "createdAt": now,
+    }
+    res = await draftprep_col.insert_one(doc)
+
+    # Trim to last 10
+    count = await draftprep_col.count_documents({})
+    if count > 10:
+        cursor = draftprep_col.find({}, sort=[("_id", 1)])
+        to_delete = []
+        async for d in cursor:
+            to_delete.append(d["_id"])
+            if len(to_delete) > count - 10:
+                break
+        if to_delete:
+            await draftprep_col.delete_many({"_id": {"$in": to_delete}})
+
+    doc["_id"] = str(res.inserted_id)
+    return doc
+
     return {
         "seasons": [
             {"value": "2024-regular", "label": "2024 Regular Season"},
