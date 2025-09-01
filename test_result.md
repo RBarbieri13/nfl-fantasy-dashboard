@@ -177,6 +177,18 @@
 ##       -working: true
 ##       -agent: "main"
 ##       -comment: "Summarizes selected weeks: averages, totals, last games list."
+##   - task: "Draft Prep UI: route, nav, 12 tabs, paste/import modal"
+##     implemented: true
+##     working: true
+##     file: "/app/frontend/src/components/DraftPrepDashboard.js"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       -working: true
+##       -agent: "main"
+##       -comment: "New tabbed interface with sticky nav and Mongo-backed versions. Modal opens and renders."
+
 
 ## metadata:
 ##   created_by: "main_agent"
