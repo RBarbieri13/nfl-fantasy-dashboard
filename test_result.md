@@ -116,6 +116,18 @@
 ##       -working: true
 ##       -agent: "main"
 ##       -comment: "No backend changes in this iteration; endpoints remain on /api with mock data fallback."
+##   - task: "Draft Prep API: GET/POST /api/draftprep (Mongo)"
+##     implemented: true
+##     working: true
+##     file: "/app/backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       -working: true
+##       -agent: "main"
+##       -comment: "Added Mongo collections and endpoints to store/retrieve draft playbook versions. Keeps last 10 versions."
+
 
 ## frontend:
 ##   - task: "Clickable player links open Player Quick Card modal"
