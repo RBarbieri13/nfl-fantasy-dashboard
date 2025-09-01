@@ -34,6 +34,13 @@ MSF_BASE_URL = os.getenv("MSF_BASE_URL", "https://api.mysportsfeeds.com/v2.1/pul
 # Create HTTP client for MySportsFeeds
 client = httpx.AsyncClient()
 
+# MongoDB setup
+MONGO_URL = os.environ.get('MONGO_URL')
+mongo_client = AsyncIOMotorClient(MONGO_URL) if MONGO_URL else None
+mongo_db = mongo_client.get_default_database() if mongo_client else None
+
+draftprep_col = mongo_db["draftprep"] if mongo_db else None
+
 async def make_msf_request(endpoint: str, params: dict = None) -> dict:
     """Make authenticated request to MySportsFeeds API"""
     if not MSF_API_KEY or not MSF_USERNAME:
