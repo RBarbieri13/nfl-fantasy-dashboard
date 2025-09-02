@@ -290,15 +290,79 @@ async def update_latest(payload: Dict[str, Any]):
     latest["_id"] = str(latest["_id"])  # serialize
     return latest
 
-@app.get("/api/draftprep/export")
-async def export_latest():
-    if not draftprep_col:
-        raise HTTPException(status_code=500, detail="Database not configured")
-    latest = await draftprep_col.find_one(sort=[("_id", -1)])
-    if not latest:
-        return {"content": {}}
-    latest["_id"] = str(latest["_id"])  # serialize
-    return latest
+@app.get("/api/draftprep/league-settings")
+async def get_league_settings():
+    """Get comprehensive league configuration and settings"""
+    return {
+        "settings": LEAGUE_SETTINGS,
+        "keepers": KEEPER_DATA,
+        "remaining_picks": REMAINING_PICKS
+    }
+
+@app.get("/api/draftprep/strategy")
+async def get_draft_strategy():
+    """Get round-by-round draft strategy and pick plan"""
+    return {
+        "round_by_round": ROUND_BY_ROUND_STRATEGY,
+        "positional_strategy": {
+            "QB": "Superflex format increases value. Daniels keeper provides security.",
+            "RB": "Hero RB strategy recommended. Anchor early, handcuff later.",
+            "WR": "Nacua keeper enables flexibility. Target 2-3 more for depth.",
+            "TE": "Single premium or late stream approach."
+        }
+    }
+
+@app.get("/api/draftprep/values-sleepers")
+async def get_values_and_sleepers():
+    """Get tiered value targets and sleeper picks"""
+    return VALUES_AND_SLEEPERS
+
+@app.get("/api/draftprep/platform-gaps")
+async def get_platform_gaps():
+    """Get ADP arbitrage opportunities across platforms"""
+    return PLATFORM_ADP_GAPS
+
+@app.get("/api/draftprep/risk-assessment")
+async def get_risk_assessment():
+    """Get injury/suspension risk matrix"""
+    return RISK_ASSESSMENT
+
+@app.get("/api/draftprep/stacks")
+async def get_stack_combinations():
+    """Get optimal stack combinations and correlations"""
+    return STACK_COMBINATIONS
+
+@app.get("/api/draftprep/opponents")
+async def get_opponent_analysis():
+    """Get opponent team analysis and tendencies"""
+    return OPPONENT_ANALYSIS
+
+@app.get("/api/draftprep/depth-charts")
+async def get_depth_charts():
+    """Get NFL depth charts with fantasy analysis"""
+    return DEPTH_CHARTS
+
+@app.get("/api/draftprep/news")
+async def get_news_alerts():
+    """Get latest news and market movement alerts"""
+    return {"alerts": NEWS_ALERTS}
+
+@app.get("/api/draftprep/all-data")
+async def get_all_draft_data():
+    """Get complete draft prep data structure"""
+    return {
+        "league_settings": LEAGUE_SETTINGS,
+        "keepers": KEEPER_DATA,
+        "remaining_picks": REMAINING_PICKS,
+        "strategy": ROUND_BY_ROUND_STRATEGY,
+        "values_sleepers": VALUES_AND_SLEEPERS,
+        "platform_gaps": PLATFORM_ADP_GAPS,
+        "risk_assessment": RISK_ASSESSMENT,
+        "stacks": STACK_COMBINATIONS,
+        "opponents": OPPONENT_ANALYSIS,
+        "depth_charts": DEPTH_CHARTS,
+        "news": NEWS_ALERTS
+    }
 
 # ---------------------- Helpers ----------------------
 
