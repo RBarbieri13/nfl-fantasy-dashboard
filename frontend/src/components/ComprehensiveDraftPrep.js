@@ -815,6 +815,147 @@ function PositionStrategy({ data }) {
   );
 }
 
+// Macro Strategy tab: trends, windows, tiers & stats
+function MacroStrategy({ league }) {
+  const [lk, setLk] = useState(league || 'LOONGI');
+  useEffect(()=>{ setLk(league || 'LOONGI'); }, [league]);
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['macro-strategy', lk],
+    queryFn: async () => {
+      const r = await fetch(`${BACKEND_URL}/api/draftprep/macro-strategy?league=${encodeURIComponent(lk)}`);
+      if (!r.ok) throw new Error('Failed to load macro strategy');
+      return r.json();
+    }
+  });
+
+  if (isLoading) return <div className="p-6 text-gray-600">Loading macro strategy…</div>;
+  if (isError) return <div className="p-6 text-red-600">Failed to load macro strategy</div>;
+
+  const stats = data.statistics || {};
+
+  return (
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-2xl font-bold text-gray-900">Macro Draft Strategy</h2>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-600">League:</span>
+          <select value={lk} onChange={(e)=>setLk(e.target.value)} className="border rounded px-2 py-1 text-sm">
+            {['LOONGI','LOEG'].map((x)=>(<option key={x} value={x}>{x}</option>))}
+          </select>
+          <button onClick={()=>refetch()} className="px-2 py-1 border rounded text-sm">Refresh</button>
+        </div>
+      </div>
+
+      {/* Macro bullets */}
+      <div className="grid md:grid-cols-3 gap-3 mb-4">
+        <div className="md:col-span-2 bg-blue-50 border border-blue-200 rounded p-3">
+          <div className="text-xs uppercase text-blue-700 mb-1">Key Guidance</div>
+          <ul className="list-disc ml-4 text-sm text-blue-900 space-y-1">
+            {(data.macro?.bullets || []).map((b, i) => (<li key={i}>{b}</li>))}
+          </ul>
+        </div>
+        <div className="bg-gray-50 border rounded p-3">
+          <div className="text-xs uppercase text-gray-500 mb-1">At-a-glance Stats</div>
+          <div className="text-sm text-gray-700 space-y-1">
+            <div>Total Keepers: <span className="font-semibold">{stats.total_keepers ?? 0}</span></div>
+            <div>Rounds Analyzed: <span className="font-semibold">{stats.rounds_analyzed ?? 0}</span></div>
+            <div>Keeper Pos Totals: <span className="font-mono">{JSON.stringify(stats.by_pos_totals || {})}</span></div>
+          </div>
+        </div>
+      </div>
+
+      {/* Position Windows */}
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-1">Position Windows</div>
+        <div className="overflow-x-auto">
+          <table className="min-w=[600px] w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-600 border-b">
+                <th className="py-1 px-2">Position</th>
+                <th className="py-1 px-2">Recommended Rounds</th>
+                <th className="py-1 px-2">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data.position_windows || []).map((w, i) => (
+                <tr key={i} className="border-b last:border-b-0">
+                  <td className="py-1 px-2 font-medium">{w.position}</td>
+                  <td className="py-1 px-2">{w.recommended_rounds}</td>
+                  <td className="py-1 px-2 text-gray-700">{w.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Keeper Impact */}
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-1">Keeper Impact by Round</div>
+        <div className="overflow-x-auto">
+          <table className="min-w-[700px] w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-600 border-b">
+                <th className="py-1 px-2">Round</th>
+                <th className="py-1 px-2">Total Keepers</th>
+                <th className="py-1 px-2">RB</th>
+                <th className="py-1 px-2">WR</th>
+                <th className="py-1 px-2">QB</th>
+                <th className="py-1 px-2">TE</th>
+                <th className="py-1 px-2">Pressure Index</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data.keeper_impact_by_round || []).map((rd) => (
+                <tr key={rd.round} className="border-b last:border-b-0">
+                  <td className="py-1 px-2 font-medium">{rd.round}</td>
+                  <td className="py-1 px-2">{rd.total_keepers}</td>
+                  <td className="py-1 px-2">{rd.by_pos.RB}</td>
+                  <td className="py-1 px-2">{rd.by_pos.WR}</td>
+                  <td className="py-1 px-2">{rd.by_pos.QB}</td>
+                  <td className="py-1 px-2">{rd.by_pos.TE}</td>
+                  <td className="py-1 px-2">{rd.pressure_index}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Round Recommendations */}
+      <div>
+        <div className="text-sm font-semibold mb-1">Round Recommendations (Your Slot #{data.pick_position})</div>
+        <div className="overflow-x-auto">
+          <table className="min-w-[800px] w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-600 border-b">
+                <th className="py-1 px-2">Round</th>
+                <th className="py-1 px-2">Your Pick</th>
+                <th className="py-1 px-2">Recommended Positions</th>
+                <th className="py-1 px-2">Likely Runs</th>
+                <th className="py-1 px-2">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data.round_recommendations || []).map((r) => (
+                <tr key={r.round} className="border-b last:border-b-0">
+                  <td className="py-1 px-2 font-medium">{r.round}</td>
+                  <td className="py-1 px-2">{r.your_pick}</td>
+                  <td className="py-1 px-2">{(r.recommended_positions || []).join(', ')}</td>
+                  <td className="py-1 px-2">{(r.likely_runs || []).join(', ') || '—'}</td>
+                  <td className="py-1 px-2 text-gray-700">{r.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 function PlayersToAvoid({ data }) {
   const riskData = data.risk_assessment;
   return (
