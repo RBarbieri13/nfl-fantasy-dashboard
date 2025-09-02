@@ -516,23 +516,279 @@ DEPTH_CHARTS = {
     }
 }
 
-NEWS_ALERTS = [
-    {
-        "date": "2025-08-30",
-        "type": "injury",
-        "player": "Tyjae Spears",
-        "team": "TEN", 
-        "headline": "Spears placed on IR with high-ankle sprain",
-        "impact": "Massive value boost for Tony Pollard, who now projects for huge workload",
-        "fantasy_impact": "High"
+EXPERT_PICKS = {
+    "erickson_must_haves": {
+        "quarterbacks": [
+            {
+                "player": "Drake Maye",
+                "team": "NE", 
+                "rationale": "Elite arm talent with mobility. Improved weapons. Patriots investment suggests confidence. 18.1 fantasy points per game as rookie, QB15 pace.",
+                "target_round": "Late rounds",
+                "upside": "QB12-15 ceiling with rushing floor"
+            },
+            {
+                "player": "Jordan Love",
+                "team": "GB",
+                "rationale": "Only QB with 5.5%+ passing TD rate last two seasons. Finished top-3 fantasy QB from Week 8-18 in 2023. ADP plummeted to QB18.",
+                "target_round": "Mid rounds",
+                "upside": "MVP conversation candidate, 25-1 odds"
+            },
+            {
+                "player": "Justin Fields", 
+                "team": "NYJ",
+                "rationale": "Averaged 22 PPG from Week 4 onward in 2023. QB6 overall in 6 starts in 2024. Fourth in fantasy points per dropback (0.62).",
+                "target_round": "Mid rounds",
+                "upside": "Top-5 weekly ceiling with rushing ability"
+            }
+        ],
+        "running_backs": [
+            {
+                "player": "Ashton Jeanty",
+                "team": "LV",
+                "rationale": "4,760 yards on 748 carries (6.4 YPA) with 50 TDs in college. Highest missed tackle forced per touch rate (39%). Clear path to lead NFL in touches.",
+                "target_round": "Late Round 1/Early Round 2", 
+                "upside": "Potential consensus 1.01 in 2026"
+            },
+            {
+                "player": "Chase Brown",
+                "team": "CIN",
+                "rationale": "RB5 in PPG (18.4) and RB1 in expected PPG (22.3) after taking over in Week 9. Eight-game streak of 90+ scrimmage yards.",
+                "target_round": "Round 2-3",
+                "upside": "More explosive Kyren Williams with elite receiving role"
+            },
+            {
+                "player": "Kenneth Walker",
+                "team": "SEA", 
+                "rationale": "PFF's 5th-highest graded RB with 61 forced missed tackles in 11 games. League-leading 30% forced missed tackle rate. Perfect for Kubiak offense.",
+                "target_round": "Round 4",
+                "upside": "True league winner in new-look Seahawks offense"
+            },
+            {
+                "player": "Jordan Mason",
+                "team": "MIN",
+                "rationale": "Fourth in yards over expected per attempt. Second in total rushing yards (667) before Week 8 injury. One Aaron Jones injury away from full workload.",
+                "target_round": "Late rounds",
+                "upside": "League-winning upside if Jones gets injured"
+            },
+            {
+                "player": "Braelon Allen",
+                "team": "NYJ",
+                "rationale": "Earned role as 20-year-old rookie. 91.7% conversion rate on 3rd-1 (best 2021-24). David Montgomery role in Jets offense.",
+                "target_round": "Round 9-10", 
+                "upside": "Role could grow exponentially with Fields RPO lanes"
+            },
+            {
+                "player": "Kaleb Johnson",
+                "team": "PIT",
+                "rationale": "Led rookie class in dominator rating (33%). 1,500+ yards, 21 TDs, 6.4 YPC in 2024. Perfect Arthur Smith scheme fit.",
+                "target_round": "Round 7",
+                "upside": "Najee Harris replacement with 300 vacated touches"
+            }
+        ],
+        "wide_receivers": [
+            {
+                "player": "Ladd McConkey",
+                "team": "LAC",
+                "rationale": "11th-best receiving grade via PFF with 100+ targets. Fourth overall with 2.59 yards per route run. Puka Nacua-lite skillset.",
+                "target_round": "Early rounds",
+                "upside": "Top-five wide receiver ceiling"
+            },
+            {
+                "player": "Tetairoa McMillan", 
+                "team": "CAR",
+                "rationale": "6'5 matchup problem. Great route runner. College track record of massive volume. Bryce Young made strides late in 2024.",
+                "target_round": "Round 4-5",
+                "upside": "Clear alpha WR1 with size advantage"
+            },
+            {
+                "player": "Jaylen Waddle",
+                "team": "MIA",
+                "rationale": "Lost yard per route run due to Jonnu Smith targets (now gone). Should return to force across middle of field with Tua healthy.",
+                "target_round": "Round 6-7",
+                "upside": "Top-20 wideout if ball gets back in air"
+            },
+            {
+                "player": "Jauan Jennings",
+                "team": "SF",
+                "rationale": "Most underrated after breakout. Averaged 2.24 yards per route run (16th among WRs). Over 10 aDOT. Earned Purdy's trust.",
+                "target_round": "Mid rounds",
+                "upside": "No. 1 WR in 49ers offense potential"
+            },
+            {
+                "player": "Josh Downs",
+                "team": "IND",
+                "rationale": "Dominance out of slot. Would have had 80+ catches, 1,000+ yards if healthy. Tops among Colts receivers in yards per route.",
+                "target_round": "Round 6-8",
+                "upside": "Jaxon Smith-Njigba-lite production"
+            },
+            {
+                "player": "Keon Coleman",
+                "team": "BUF",
+                "rationale": "Prime second-year breakout. Averaged over 19 yards per catch. Could be this year's Jameson Williams with Josh Allen connection.",
+                "target_round": "Round 7-8",
+                "upside": "Top wideout spot in Buffalo"
+            }
+        ],
+        "tight_ends": [
+            {
+                "player": "Travis Kelce",
+                "team": "KC",
+                "rationale": "97 balls last year but career-low 3 TDs. Most targeted TE in red zone. Positive touchdown regression due with Rice return.",
+                "target_round": "Round 7-8",
+                "upside": "Top-three tight end at half the cost"
+            },
+            {
+                "player": "Evan Engram",
+                "team": "DEN",
+                "rationale": "Sean Payton will move him around and create opportunities. Could be Bo Nix's early favorite target. Force in red zone.",
+                "target_round": "Round 8-9",
+                "upside": "Top-five tight end ceiling"
+            }
+        ]
     },
-    {
-        "date": "2025-08-29",
-        "type": "trade",
-        "player": "Brian Robinson Jr",
-        "team": "WAS",
-        "headline": "Robinson traded to 49ers",
-        "impact": "Jacory Croskey-Merritt surges in value to meaningful role",
-        "fantasy_impact": "Medium"
+    "fitz_analysis": {
+        "sleepers": {
+            "QB": ["Drake Maye", "J.J. McCarthy", "Michael Penix Jr."],
+            "RB": ["Jordan Mason", "Zach Charbonnet", "Kyle Monangai", "Chris Rodriguez Jr."],
+            "WR": ["Ricky Pearsall", "Keon Coleman", "Luther Burden", "Marvin Mims", "Jalen Coker"],
+            "TE": ["Kyle Pitts", "Zach Ertz", "Brenton Strange"]
+        },
+        "busts": {
+            "QB": ["Baker Mayfield", "Jared Goff", "C.J. Stroud"],
+            "RB": ["James Cook", "David Montgomery", "Joe Mixon"],
+            "WR": ["Tyreek Hill", "D.K. Metcalf", "Chris Godwin", "Brandon Aiyuk"],
+            "TE": ["T.J. Hockenson", "Evan Engram", "Jonnu Smith"]
+        },
+        "early_round_values": ["Ashton Jeanty", "Drake London", "Brock Bowers", "Kenneth Walker", "George Kittle"],
+        "middle_round_values": ["Tetairoa McMillan", "Calvin Ridley", "Aaron Jones", "Chris Olave"],
+        "late_round_values": ["Drake Maye", "Keon Coleman", "Austin Ekeler", "Zach Ertz"]
+    },
+    "expert_consensus": {
+        "agreed_targets": [
+            {"player": "Ashton Jeanty", "rationale": "Workhorse potential"},
+            {"player": "Chase Brown", "rationale": "Locked-in lead role"},
+            {"player": "Kenneth Walker III", "rationale": "Scheme fit improvement"},
+            {"player": "Tetairoa McMillan", "rationale": "Elite physical tools"}
+        ],
+        "agreed_fades": [
+            {"player": "Baker Mayfield", "rationale": "TD regression incoming"},
+            {"player": "T.J. Hockenson", "rationale": "Injury timeline concerns"},
+            {"player": "Trey Benson", "rationale": "Crowded backfield usage"}
+        ]
     }
-]
+}
+
+POSITION_STRATEGY = {
+    "quarterback": {
+        "overview": "Quarterback is the most important position in football but not always in fantasy. In 1-QB leagues, you only need to start one, and the gap between high-level and mid-level fantasy quarterbacks isn't always that big. However, in Superflex leagues, quarterbacks are enormously important.",
+        "when_to_draft": {
+            "early_strategy": "Invest in top quarterbacks with needle-moving rushing stats. Josh Allen averages 24.2 fantasy points per game over last three years.",
+            "late_strategy": "Wait until 8th round or later. Murray (ADP QB9) and Goff (QB10) available in 8th round provide solid production.",
+            "opportunity_cost": "Key factor is opportunity cost. In 1QB league, you only start one QB but 5-6 RBs and WRs."
+        },
+        "tiers": {
+            "tier_1_elite": {
+                "players": ["Lamar Jackson", "Josh Allen", "Jayden Daniels", "Jalen Hurts", "Joe Burrow"],
+                "analysis": "Lamar Jackson led all QBs with 25.6 fantasy points per game last season. Had career highs in passing yardage (4,172), TD passes (41), yards per attempt (8.8)."
+            },
+            "tier_2_solid": {
+                "players": ["Patrick Mahomes", "Brock Purdy", "Drake Maye", "Baker Mayfield", "Bo Nix"],
+                "analysis": "Brock Purdy averaging 8.9 yards per attempt for career. Tom Brady's best single-season YPA was 8.6 in 2011."
+            },
+            "tier_3_value": {
+                "players": ["Jordan Love", "Dak Prescott", "Trevor Lawrence", "Justin Herbert", "J.J. McCarthy"],
+                "analysis": "Dak Prescott was QB3 in fantasy scoring in 2023, averaging 20.7 fantasy points per game before injury."
+            }
+        },
+        "key_insights": [
+            "Mobile QBs provide higher ceiling and floor combination",
+            "Rushing yards and TDs are premium fantasy scoring",
+            "Late-round strategy viable in 1QB, risky in Superflex",
+            "Target share and red zone looks drive consistency"
+        ]
+    },
+    "running_back": {
+        "overview": "Running back is usually a volatile, unpredictable position. The lack of RB weirdness made 2024 a weird year. Of the top 12 RBs by ADP, eight actually finished as RB1s.",
+        "draft_approaches": {
+            "zero_rb": "Bypass RBs in early rounds, focus on pass catchers. Viable because RB injuries create opportunities for backups.",
+            "hero_rb": "Draft one top RB in first two rounds, then wait. Allows for heavy WR investment early.",
+            "robust_rb": "RB-heavy approach - typically three RBs in first four rounds.",
+            "opportunistic_rb": "Value-hunting approach. Jump on RB value when it presents itself."
+        },
+        "tiers": {
+            "tier_1_elite": {
+                "players": ["Bijan Robinson", "Saquon Barkley", "Jahmyr Gibbs", "Ashton Jeanty"],
+                "analysis": "Saquon had 2,005 rushing yards and 15 total TDs. Gibbs scored league-high 20 TDs. Both have elite supporting casts."
+            },
+            "tier_2_rb1s": {
+                "players": ["De'Von Achane", "Derrick Henry", "Christian McCaffrey", "Bucky Irving", "Josh Jacobs"],
+                "analysis": "Henry entering age-31 season but seems indestructible. Had 1,921 rushing yards and 18 TDs with Ravens."
+            },
+            "tier_3_rb2s": {
+                "players": ["Kenneth Walker III", "Breece Hall", "Alvin Kamara", "James Cook", "James Conner"],
+                "analysis": "Walker perfect fit for new outside-zone scheme. Kamara still elite pass-catcher with 68 receptions despite age."
+            }
+        },
+        "key_insights": [
+            "Touch share and goal-line work drive ceiling",
+            "Handcuffing suboptimal early, valuable late",
+            "Age cliff real but varies by player",
+            "Scheme fit increasingly important"
+        ]
+    },
+    "wide_receiver": {
+        "overview": "Wide receiver depth is a myth. Only 33 WRs played 10+ games and averaged double-digit points in half-PPR last season. The number of reliable point scorers is smaller than many think.",
+        "league_settings_impact": {
+            "2_wr_leagues": "Acceptable to keep pace with competitors, build advantages elsewhere",
+            "3_wr_leagues": "Attack aggressively early. WRs make up 37.5% of starting lineup, 50% if you flex a WR"
+        },
+        "tiers": {
+            "tier_1_elite": {
+                "players": ["Ja'Marr Chase", "CeeDee Lamb", "Justin Jefferson"],
+                "analysis": "Chase won Triple Crown: led NFL in catches (127), yards (1,708), TDs (17). Jefferson finished WR2 despite Sam Darnold."
+            },
+            "tier_2_wr1s": {
+                "players": ["Malik Nabers", "Puka Nacua", "Brian Thomas Jr.", "Amon-Ra St. Brown", "Nico Collins"],
+                "analysis": "Nabers had 109-1,204-7 in 15 games as rookie. Thomas thrived with 87-1,282-10 despite QB injuries."
+            },
+            "tier_3_wr2s": {
+                "players": ["Tee Higgins", "Jaxon Smith-Njigba", "Davante Adams", "Garrett Wilson", "Tyreek Hill"],
+                "analysis": "Smith-Njigba had impressive Year 2 breakout with 100-1,130-6. Wilson has three straight 1,000-yard seasons."
+            }
+        },
+        "key_insights": [
+            "Target share more predictive than talent",
+            "Rookie WRs with early draft capital often pay off",
+            "Slot receivers more consistent in PPR",
+            "Red zone targets drive touchdown upside"
+        ]
+    },
+    "tight_end": {
+        "overview": "TE position has been rejuvenated. Rookies led all TEs in fantasy scoring last two years (LaPorta 2023, Bowers 2024). Now a buyer's market with solid value at various price points.",
+        "draft_strategy": {
+            "early_investment": "Spend up for Bowers, McBride, or Kittle if you want positional advantage",
+            "middle_rounds": "Wait for LaPorta, Kelce, or Hockenson with solid value",
+            "late_rounds": "Punt position, gamble on Kincaid, Pitts, or other bargains"
+        },
+        "tiers": {
+            "tier_1_elite": {
+                "players": ["Brock Bowers", "George Kittle", "Trey McBride"],
+                "analysis": "Bowers finished 3rd among all pass catchers in receptions as 21-year-old rookie. Kittle cleared 1,000 yards again."
+            },
+            "tier_2_solid": {
+                "players": ["Sam LaPorta", "Travis Kelce", "Mark Andrews", "T.J. Hockenson", "Evan Engram"],
+                "analysis": "Kelce had 97 catches in age-35 season. Andrews scored 11 TDs from Week 6 on after slow start."
+            },
+            "tier_3_value": {
+                "players": ["David Njoku", "Tucker Kraft", "Kyle Pitts", "Dallas Goedert"],
+                "analysis": "Kraft turned in solid 50-707-7 season. Pitts only 24 with potential for breakout with new QB."
+            }
+        },
+        "key_insights": [
+            "Young TEs showing immediate impact",
+            "Red zone usage drives scoring",
+            "Injury risk higher than other positions", 
+            "TE premium leagues change valuations significantly"
+        ]
+    }
+}
