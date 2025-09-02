@@ -21,6 +21,8 @@ export function ComprehensiveDraftPrep() {
     { key: "league-hub", label: "League Hub", icon: "🏈" },
     { key: "draft-board", label: "Draft Board", icon: "📋" },
     { key: "pick-plan", label: "My Team: Pick Plan", icon: "🎯" },
+    { key: "expert-picks", label: "Expert Picks", icon: "⭐" },
+    { key: "position-strategy", label: "Position Strategy", icon: "📚" },
     { key: "values-sleepers", label: "Values & Sleepers", icon: "💎" },
     { key: "adp-gaps", label: "ADP Risers/Fallers", icon: "📈" },
     { key: "avoid", label: "Players to Avoid", icon: "⚠️" },
