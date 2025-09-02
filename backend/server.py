@@ -342,6 +342,16 @@ async def get_depth_charts():
     """Get NFL depth charts with fantasy analysis"""
     return DEPTH_CHARTS
 
+@app.get("/api/draftprep/expert-picks")
+async def get_expert_picks():
+    """Get comprehensive expert picks and recommendations"""
+    return EXPERT_PICKS
+
+@app.get("/api/draftprep/position-strategy")
+async def get_position_strategy():
+    """Get detailed position-by-position draft strategy"""
+    return POSITION_STRATEGY
+
 @app.get("/api/draftprep/news")
 async def get_news_alerts():
     """Get latest news and market movement alerts"""
@@ -361,6 +371,8 @@ async def get_all_draft_data():
         "stacks": STACK_COMBINATIONS,
         "opponents": OPPONENT_ANALYSIS,
         "depth_charts": DEPTH_CHARTS,
+        "expert_picks": EXPERT_PICKS,
+        "position_strategy": POSITION_STRATEGY,
         "news": NEWS_ALERTS
     }
 
