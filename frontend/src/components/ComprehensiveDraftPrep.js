@@ -166,8 +166,9 @@ export function ComprehensiveDraftPrep() {
 
 // League Hub Component
 function LeagueHub({ data }) {
-  const settings = data.league_settings;
-  const keepers = data.keepers;
+  const settings = data.league_settings || {};
+  const keepers = data.keepers || { your_keepers: [], league_keepers: [] };
+  const draftOrder = data.draft_order;
   
   return (
     <div className="p-6">
@@ -184,7 +185,7 @@ function LeagueHub({ data }) {
             </div>
             <div className="flex justify-between">
               <span>Draft Position:</span>
-              <span className="font-semibold">#{settings.draft_position}</span>
+              <span className="font-semibold">{settings.draft_position ? `#${settings.draft_position}` : '—'}</span>
             </div>
             <div className="flex justify-between">
               <span>Scoring:</span>
@@ -196,7 +197,7 @@ function LeagueHub({ data }) {
         <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-4">
           <h3 className="font-semibold text-green-900 mb-3">Your Keepers</h3>
           <div className="space-y-2">
-            {keepers.your_keepers.map((keeper, idx) => (
+            {(keepers.your_keepers || []).map((keeper, idx) => (
               <div key={idx} className="text-sm">
                 <div className="font-semibold">{keeper.player}</div>
                 <div className="text-green-700">
@@ -205,13 +206,16 @@ function LeagueHub({ data }) {
                 </div>
               </div>
             ))}
+            {(!keepers.your_keepers || keepers.your_keepers.length === 0) && (
+              <div className="text-sm text-gray-600">No personal keepers set</div>
+            )}
           </div>
         </div>
 
         <div className="bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg p-4">
           <h3 className="font-semibold text-purple-900 mb-3">Lineup Requirements</h3>
           <div className="grid grid-cols-2 gap-2 text-sm">
-            {Object.entries(settings.lineup).map(([pos, count]) => (
+            {Object.entries(settings.lineup || {}).map(([pos, count]) => (
               <div key={pos} className="flex justify-between">
                 <span>{pos}:</span>
                 <span className="font-semibold">{count}</span>
@@ -226,20 +230,59 @@ function LeagueHub({ data }) {
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Your Remaining Picks</h3>
         <div className="bg-gray-50 rounded-lg p-4">
           <div className="flex flex-wrap gap-2">
-            {data.remaining_picks.map((pick, idx) => (
+            {(data.remaining_picks || []).map((pick, idx) => (
               <div key={idx} className="bg-white px-3 py-1 rounded-md border text-sm font-semibold">
                 #{pick}
               </div>
             ))}
+            {(!data.remaining_picks || data.remaining_picks.length === 0) && (
+              <div className="text-sm text-gray-600">No remaining picks provided</div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Draft Order (for LOEG) */}
+      {draftOrder && (
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">2025 Draft Order</h3>
+          <div className="space-y-3">
+            {(draftOrder.rounds || []).map((r) => (
+              <div key={r.round} className="border rounded">
+                <div className="px-3 py-1 border-b font-medium">Round {r.round}</div>
+                <div className="p-2 overflow-x-auto">
+                  <table className="min-w-[600px] w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-gray-600 border-b">
+                        <th className="py-1 px-2">Pick</th>
+                        <th className="py-1 px-2">Team</th>
+                        <th className="py-1 px-2">Keeper</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(r.picks || []).map((p) => (
+                        <tr key={p.pick} className="border-b last:border-b-0">
+                          <td className="py-1 px-2">{p.pick}</td>
+                          <td className="py-1 px-2">{p.team}</td>
+                          <td className="py-1 px-2 text-gray-700">
+                            {p.keeper ? `${p.keeper.player} (${p.keeper.nfl_team} - ${p.keeper.pos})` : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* All League Keepers */}
       <div>
         <h3 className="text-lg font-semibold text-gray-900 mb-4">League Keeper Analysis</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {keepers.league_keepers.map((team, idx) => (
+          {(keepers.league_keepers || []).map((team, idx) => (
             <div key={idx} className="border rounded-lg p-4">
               <h4 className="font-semibold text-gray-900 mb-2">{team.team}</h4>
               <div className="space-y-1">
@@ -251,6 +294,9 @@ function LeagueHub({ data }) {
               </div>
             </div>
           ))}
+          {(!keepers.league_keepers || keepers.league_keepers.length === 0) && (
+            <div className="text-sm text-gray-600">No league keepers provided</div>
+          )}
         </div>
       </div>
     </div>
