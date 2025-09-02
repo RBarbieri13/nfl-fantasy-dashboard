@@ -233,7 +233,7 @@ async def list_draftprep_versions():
 
 @app.post("/api/draftprep")
 async def save_draft_prep(payload: DraftPrepPayload):
-    if not draftprep_col:
+    if draftprep_col is None:
         raise HTTPException(status_code=500, detail="Database not configured")
     now = datetime.utcnow().isoformat()
     # Normalize to store depthCharts if present in content.meta or content
@@ -259,7 +259,7 @@ async def save_draft_prep(payload: DraftPrepPayload):
 
 @app.post("/api/draftprep/restore")
 async def restore_version(version_id: str = Query(..., description="Version _id to restore")):
-    if not draftprep_col:
+    if draftprep_col is None:
         raise HTTPException(status_code=500, detail="Database not configured")
     try:
         oid = ObjectId(version_id)
@@ -276,7 +276,7 @@ async def restore_version(version_id: str = Query(..., description="Version _id 
 @app.patch("/api/draftprep/update")
 async def update_latest(payload: Dict[str, Any]):
     """Merge-update the latest draftprep doc with provided keys (e.g., depthCharts, risk, adpGaps)."""
-    if not draftprep_col:
+    if draftprep_col is None:
         raise HTTPException(status_code=500, detail="Database not configured")
     latest = await draftprep_col.find_one(sort=[("_id", -1)])
     if not latest:
