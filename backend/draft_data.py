@@ -729,14 +729,52 @@ LEAGUES = {
     "LOEG": {
         "settings": {
             "format": "10-Team 1QB PPR",
-            "draft_position": None,
+            "draft_position": 8,
             "scoring": "PPR",
             "lineup": {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 2, "DEF": 1, "K": 1, "BENCH": 6},
             "team_name": "Don't beat me, I'm disabled"
         },
         "keepers": {"your_keepers": [], "league_keepers": []},
-        "remaining_picks": [],
-        "strategy": {},
+        "remaining_picks": [8, 13, 28, 33, 48, 53, 68, 73, 88, 93, 108, 113, 128, 133, 148],
+        "strategy": {
+            "round_1": {
+                "pick": 8,
+                "primary_strategy": "Anchor WR/RB (1QB)",
+                "primary_targets": ["Amon-Ra St. Brown", "Ja'Marr Chase", "Bijan Robinson", "Saquon Barkley"],
+                "backup_options": ["Jahmyr Gibbs", "CeeDee Lamb", "Breece Hall"],
+                "rationale": "In 1QB PPR, prioritize elite WR or workhorse RB at 1.08. QB is de-emphasized."
+            },
+            "round_2": {
+                "pick": 13,
+                "strategy": "Pair the anchor: RB/WR value pocket",
+                "primary_targets": ["Nico Collins", "Drake London", "Kenneth Walker III", "Josh Jacobs"],
+                "rationale": "Round 2 snakes early; several Round 2 keeper locks reduce WR depth—be ready to take RB if WR tier is flat."
+            },
+            "round_3": {
+                "pick": 28,
+                "strategy": "Exploit TE value or best WR",
+                "primary_targets": ["Mark Andrews", "Trey McBride", "Calvin Ridley", "Keon Coleman"],
+                "rationale": "TE pocket often opens late R3/early R4. If TE misses, continue WR build."
+            },
+            "round_4": {
+                "pick": 33,
+                "strategy": "Balance and stacks",
+                "primary_targets": ["Kenneth Walker III", "James Conner", "DeVonta Smith", "Jaylen Waddle"],
+                "rationale": "Round 4 is a depth round. Consider soft stacks with your Round 1/2 picks when reasonable."
+            },
+            "round_5": {
+                "pick": 48,
+                "strategy": "Tier closures (WR/RB/TE)",
+                "primary_targets": ["Trey McBride", "Brian Thomas Jr.", "Aaron Jones", "Tee Higgins"],
+                "rationale": "With multiple R5 keepers on the board, be aggressive on the final names in a tier."
+            },
+            "round_6": {
+                "pick": 53,
+                "strategy": "Grab QB value (1QB) or continue WR/RB depth",
+                "primary_targets": ["Dak Prescott", "Jordan Love", "David Njoku", "Zach Charbonnet"],
+                "rationale": "1QB build: Wait for value QB in mid rounds; fine to keep loading WR/RB if board falls that way."
+            }
+        },
         "draft_order": {
             "year": 2025,
             "rounds": [
