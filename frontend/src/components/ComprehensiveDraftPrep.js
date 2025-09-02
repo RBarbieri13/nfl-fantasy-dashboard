@@ -1057,6 +1057,10 @@ function FantasyProsRankings() {
   if (isLoading) return <div className="p-6 text-gray-600">Loading rankings...</div>;
   if (isError) return <div className="p-6 text-red-600">Failed to load rankings</div>;
 
+  // Compute ADP delta columns and conditional styling helpers
+  const adpLikeCols = (columns || []).filter((c) => /adp|ecr|delta|diff/i.test(c));
+  const isDeltaCol = (c) => /delta|diff/i.test(c);
+
   return (
     <div className="p-4">
       <div className="flex items-center justify-between mb-2">
@@ -1083,13 +1087,29 @@ function FantasyProsRankings() {
           <tbody>
             {rows.map((row, idx) => (
               <tr key={idx} className="border-b last:border-b-0">
-                {columns.map((c) => (
-                  <td key={c} className="py-1 px-2 whitespace-nowrap">{row[c]}</td>
-                ))}
+                {columns.map((c) => {
+                  const raw = row[c];
+                  const valNum = Number(raw);
+                  const isNum = !Number.isNaN(valNum);
+                  const delta = isDeltaCol(c) ? valNum : null;
+                  const deltaClass = delta == null ? '' : delta > 0 ? 'bg-green-50 text-green-800' : delta < 0 ? 'bg-red-50 text-red-800' : 'bg-gray-50 text-gray-700';
+                  const cellClass = isDeltaCol(c) ? `font-semibold ${deltaClass}` : '';
+                  return (
+                    <td key={c} className={`py-1 px-2 whitespace-nowrap ${cellClass}`}>
+                      {raw}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+      {/* Legend for conditional formatting */}
+      <div className="mt-2 text-xs text-gray-600 flex items-center gap-2">
+        <span className="px-1 rounded bg-green-50 text-green-800">Positive Δ</span>
+        <span className="px-1 rounded bg-red-50 text-red-800">Negative Δ</span>
+        <span className="px-1 rounded bg-gray-50 text-gray-700">Neutral</span>
       </div>
     </div>
   );
