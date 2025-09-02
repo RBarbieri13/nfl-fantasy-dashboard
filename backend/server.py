@@ -209,7 +209,7 @@ class DraftPrepPayload(BaseModel):
 @app.get("/api/draftprep")
 async def get_draft_prep():
     """Return the latest saved draft prep document. Fallback to empty structure."""
-    if not draftprep_col:
+    if draftprep_col is None:
         return {"content": {"sections": [], "meta": {}}, "versions": []}
     doc = await draftprep_col.find_one(sort=[("_id", -1)])
     if not doc:
@@ -219,7 +219,7 @@ async def get_draft_prep():
 
 @app.get("/api/draftprep/versions")
 async def list_draftprep_versions():
-    if not draftprep_col:
+    if draftprep_col is None:
         return {"versions": []}
     cursor = draftprep_col.find({}, sort=[("_id", -1)])
     versions = []
