@@ -365,6 +365,128 @@ async def get_fantasypros_depth_charts(url: Optional[str] = Query(None, descript
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to parse depth charts CSV: {str(e)}")
 
+# --------- Macro Strategy computation ---------
+
+def _snake_pick_for_round(slot: int, teams: int, round_num: int) -> int:
+    if slot < 1 or teams < 1:
+        return None
+    if round_num % 2 == 1:
+        return slot
+    return (teams + 1) - slot
+
+@app.get("/api/draftprep/macro-strategy")
+async def get_macro_strategy(league: Optional[str] = Query(None)):
+    l = resolve_league(league)
+    settings = l.get("settings", {})
+    draft_order = l.get("draft_order") or {}
+    rounds = draft_order.get("rounds") or []
+
+    # Keeper impact by round
+    keeper_impact = []
+    total_by_pos = {"RB": 0, "WR": 0, "QB": 0, "TE": 0}
+    for rd in rounds:
+        by_pos = {"RB": 0, "WR": 0, "QB": 0, "TE": 0}
+        total_keepers = 0
+        for p in rd.get("picks", []):
+            kp = p.get("keeper")
+            if kp:
+                total_keepers += 1
+                pos = (kp.get("pos") or "").upper()
+                if pos in by_pos:
+                    by_pos[pos] += 1
+                    total_by_pos[pos] += 1
+        pressure = (total_keepers / max(1, len(rd.get("picks", [])))) if rd.get("picks") else 0
+        keeper_impact.append({
+            "round": rd.get("round"),
+            "total_keepers": total_keepers,
+            "by_pos": by_pos,
+            "pressure_index": round(pressure, 3)
+        })
+
+    # Position windows (league-aware)
+    is_superflex = settings.get("lineup", {}).get("SUPERFLEX", 0) == 1 or "Superflex" in (settings.get("format") or "")
+    windows = []
+    if is_superflex:
+        windows = [
+            {"position": "QB", "recommended_rounds": "1-3", "notes": "Superflex elevates QB scarcity early"},
+            {"position": "RB", "recommended_rounds": "1-5", "notes": "Anchor+handcuff; avoid mid-round RB traps"},
+            {"position": "WR", "recommended_rounds": "2-6", "notes": "Deep, but premium WRs go fast"},
+            {"position": "TE", "recommended_rounds": "3-5", "notes": "Andrews/McBride/Kittle pocket"},
+        ]
+    else:
+        windows = [
+            {"position": "WR", "recommended_rounds": "1-4", "notes": "1QB PPR favors early WR builds"},
+            {"position": "RB", "recommended_rounds": "1-5", "notes": "Anchor or bimodal RB still effective"},
+            {"position": "QB", "recommended_rounds": "6-9", "notes": "Plenty of viable starters in mid rounds"},
+            {"position": "TE", "recommended_rounds": "3-6", "notes": "TE value pocket often mid rounds"},
+        ]
+
+    # Round recommendations for user's slot
+    teams = len(rounds[0]["picks"]) if rounds else 10
+    slot = settings.get("draft_position") or 1
+    round_recs = []
+    for rd in rounds[:10]:
+        rnum = rd.get("round")
+        your_pick = _snake_pick_for_round(slot, teams, rnum)
+        impact = next((k for k in keeper_impact if k["round"] == rnum), None)
+        likely_runs = []
+        if impact:
+            # identify positions with 2+ keepers in a 10-team round as potential early runs
+            likely_runs = [pos for pos, c in impact["by_pos"].items() if c >= 2]
+        # recommended positions if round falls in a position window
+        rec_positions = []
+        for w in windows:
+            parts = str(w["recommended_rounds"]).split("-")
+            try:
+                start = int(parts[0]); end = int(parts[1])
+            except Exception:
+                start, end = 1, 15
+            if start <= rnum <= end:
+                rec_positions.append(w["position"])
+        note = "Keeper pressure: " + ", ".join(likely_runs) if likely_runs else "Balanced board"
+        round_recs.append({
+            "round": rnum,
+            "your_pick": your_pick,
+            "keeper_pressure": impact["pressure_index"] if impact else 0,
+            "likely_runs": likely_runs,
+            "recommended_positions": sorted(set(rec_positions)),
+            "notes": note
+        })
+
+    # Macro guidance text (league-aware and slot-aware)
+    macro_bullets = []
+    if is_superflex:
+        macro_bullets += [
+            "Prioritize at least one elite QB in the first three rounds.",
+            "Leverage WR depth to avoid forced WR reaches early.",
+            "Target TE in the R3-R5 pocket if value presents (Andrews/McBride).",
+            "Build correlation via soft stacks, avoid mid-round RB traps."
+        ]
+    else:
+        macro_bullets += [
+            "1QB PPR: de-emphasize early QB; load elite WR/RB early.",
+            "Use rounds 3-6 to secure TE value or continue WR/RB depth.",
+            "Target QB value window R6-R9 (Prescott/Love tier).",
+            "Use keeper pressure to anticipate runs and snipe closing tiers."
+        ]
+    macro_bullets.append(f"Snake slot #{slot}: in even rounds, expect the board to come back quickly; plan 2-pick pivots.")
+
+    out = {
+        "league": (league or "LOONGI").upper(),
+        "format": settings.get("format"),
+        "pick_position": slot,
+        "macro": {"bullets": macro_bullets},
+        "keeper_impact_by_round": keeper_impact,
+        "position_windows": windows,
+        "round_recommendations": round_recs,
+        "statistics": {
+            "total_keepers": sum(k["total_keepers"] for k in keeper_impact),
+            "by_pos_totals": total_by_pos,
+            "rounds_analyzed": len(keeper_impact)
+        }
+    }
+    return out
+
 # ---------------------- Helpers ----------------------
 
 def get_mock_week_data(team: str, week: int) -> dict:
