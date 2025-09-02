@@ -112,8 +112,15 @@ export function DraftPrepDashboard() {
   };
 
   const fetchVersions = async () => {
-    const r = await fetch(`${BACKEND_URL}/api/draftprep/versions`);
-    const j = await r.json(); setVersions(j.versions || []);
+    try {
+      const r = await fetch(`${BACKEND_URL}/api/draftprep/versions`);
+      if (!r.ok) { setVersions([]); return; }
+      const text = await r.text();
+      const j = text ? JSON.parse(text) : { versions: [] };
+      setVersions(j.versions || []);
+    } catch (e) {
+      setVersions([]);
+    }
   };
 
   const restoreVersion = async (id) => {
