@@ -14,7 +14,8 @@ from bson import ObjectId
 from draft_data import (
     LEAGUE_SETTINGS, KEEPER_DATA, REMAINING_PICKS, ROUND_BY_ROUND_STRATEGY,
     VALUES_AND_SLEEPERS, PLATFORM_ADP_GAPS, RISK_ASSESSMENT, STACK_COMBINATIONS,
-    OPPONENT_ANALYSIS, DEPTH_CHARTS, NEWS_ALERTS, EXPERT_PICKS, POSITION_STRATEGY
+    OPPONENT_ANALYSIS, DEPTH_CHARTS, NEWS_ALERTS, EXPERT_PICKS, POSITION_STRATEGY,
+    LEAGUES
 )
 
 load_dotenv()
@@ -119,67 +120,6 @@ async def get_teams(season: str = "2024-regular"):
         ]
         return {"teams": mock_teams}
 
-@app.get("/api/timeline")
-async def get_team_timeline(
-    team: str = Query(..., description="Team abbreviation (e.g., ATL)"),
-    center_week: int = Query(16, description="Center week for timeline"),
-    season: str = Query("2024-regular", description="Season")
-):
-    try:
-        params = {"team": team, "week": center_week, "position": "QB,RB,WR,TE"}
-        try:
-            data = await make_msf_request(f"{season}/player_gamelogs.json", params)
-            week_players = []
-            if "gamelogs" in data:
-                for gamelog in data["gamelogs"]:
-                    player = gamelog.get("player", {})
-                    team_info = gamelog.get("team", {})
-                    game = gamelog.get("game", {})
-                    stats = gamelog.get("stats", {})
-                    passing = stats.get("passing", {})
-                    rushing = stats.get("rushing", {})
-                    receiving = stats.get("receiving", {})
-                    player_data = {
-                        "id": player.get("id"),
-                        "name": f"{player.get('firstName', '')} {player.get('lastName', '')}".strip(),
-                        "position": player.get("primaryPosition"),
-                        "jerseyNumber": player.get("jerseyNumber"),
-                        "team": team_info.get("abbreviation"),
-                        "opponent": get_opponent(game, team),
-                        "isHome": is_home_game(game, team),
-                        "gameResult": get_game_result(game, team),
-                        "passing": {
-                            "completions": passing.get("passCompletions", 0),
-                            "attempts": passing.get("passAttempts", 0),
-                            "yards": passing.get("passYards", 0),
-                            "touchdowns": passing.get("passTD", 0),
-                            "interceptions": passing.get("passInt", 0),
-                            "rating": passing.get("qbRating", 0)
-                        },
-                        "rushing": {
-                            "attempts": rushing.get("rushAttempts", 0),
-                            "yards": rushing.get("rushYards", 0),
-                            "touchdowns": rushing.get("rushTD", 0),
-                            "longRush": rushing.get("rushLong", 0)
-                        },
-                        "receiving": {
-                            "targets": receiving.get("targets", 0),
-                            "receptions": receiving.get("receptions", 0),
-                            "yards": receiving.get("recYards", 0),
-                            "touchdowns": receiving.get("recTD", 0),
-                            "longReception": receiving.get("recLong", 0)
-                        },
-                        "fantasyPoints": calculate_fantasy_points(stats)
-                    }
-                    week_players.append(player_data)
-            timeline_data = {f"week_{center_week}": {"week": center_week, "players": group_players_by_position(week_players)}}
-        except Exception:
-            timeline_data = {f"week_{center_week}": get_mock_week_data(team, center_week)}
-        return {"team": team, "season": season, "centerWeek": center_week, "weeks": [center_week], "timeline": timeline_data}
-    except Exception:
-        timeline_data = {f"week_{center_week}": get_mock_week_data(team, center_week)}
-        return {"team": team, "season": season, "centerWeek": center_week, "weeks": [center_week], "timeline": timeline_data}
-
 @app.get("/api/week-matchups")
 async def get_week_matchups(
     team: str = Query(..., description="Team abbreviation"),
@@ -205,6 +145,18 @@ class DraftPrepPayload(BaseModel):
     raw: str
     content: dict
     leagueConfig: dict | None = None
+
+# -------- League helpers ---------
+
+def resolve_league(league: Optional[str]) -> Dict[str, Any]:
+    if not league:
+        return LEAGUES.get("LOONGI", {})
+    league_key = str(league).upper()
+    return LEAGUES.get(league_key, LEAGUES.get("LOONGI", {}))
+
+@app.get("/api/draftprep/leagues")
+async def list_leagues():
+    return {"default": "LOONGI", "leagues": list(LEAGUES.keys())}
 
 @app.get("/api/draftprep")
 async def get_draft_prep():
@@ -236,7 +188,6 @@ async def save_draft_prep(payload: DraftPrepPayload):
     if draftprep_col is None:
         raise HTTPException(status_code=500, detail="Database not configured")
     now = datetime.utcnow().isoformat()
-    # Normalize to store depthCharts if present in content.meta or content
     doc = {
         "raw": payload.raw,
         "content": payload.content,
@@ -281,7 +232,6 @@ async def update_latest(payload: Dict[str, Any]):
     latest = await draftprep_col.find_one(sort=[("_id", -1)])
     if not latest:
         raise HTTPException(status_code=404, detail="No document to update")
-    # Merge into content
     content = latest.get("content", {})
     for key, val in payload.items():
         content[key] = val
@@ -291,80 +241,61 @@ async def update_latest(payload: Dict[str, Any]):
     return latest
 
 @app.get("/api/draftprep/league-settings")
-async def get_league_settings():
-    """Get comprehensive league configuration and settings"""
-    return {
-        "settings": LEAGUE_SETTINGS,
-        "keepers": KEEPER_DATA,
-        "remaining_picks": REMAINING_PICKS
-    }
+async def get_league_settings(league: Optional[str] = Query(None)):
+    l = resolve_league(league)
+    return {"settings": l.get("settings"), "keepers": l.get("keepers"), "remaining_picks": l.get("remaining_picks"), "draft_order": l.get("draft_order")}
 
 @app.get("/api/draftprep/strategy")
-async def get_draft_strategy():
-    """Get round-by-round draft strategy and pick plan"""
-    return {
-        "round_by_round": ROUND_BY_ROUND_STRATEGY,
-        "positional_strategy": {
-            "QB": "Superflex format increases value. Daniels keeper provides security.",
-            "RB": "Hero RB strategy recommended. Anchor early, handcuff later.",
-            "WR": "Nacua keeper enables flexibility. Target 2-3 more for depth.",
-            "TE": "Single premium or late stream approach."
-        }
-    }
+async def get_draft_strategy(league: Optional[str] = Query(None)):
+    l = resolve_league(league)
+    return {"round_by_round": l.get("strategy", {}), "positional_strategy": POSITION_STRATEGY}
 
 @app.get("/api/draftprep/values-sleepers")
 async def get_values_and_sleepers():
-    """Get tiered value targets and sleeper picks"""
     return VALUES_AND_SLEEPERS
 
 @app.get("/api/draftprep/platform-gaps")
 async def get_platform_gaps():
-    """Get ADP arbitrage opportunities across platforms"""
     return PLATFORM_ADP_GAPS
 
 @app.get("/api/draftprep/risk-assessment")
 async def get_risk_assessment():
-    """Get injury/suspension risk matrix"""
     return RISK_ASSESSMENT
 
 @app.get("/api/draftprep/stacks")
 async def get_stack_combinations():
-    """Get optimal stack combinations and correlations"""
     return STACK_COMBINATIONS
 
 @app.get("/api/draftprep/opponents")
 async def get_opponent_analysis():
-    """Get opponent team analysis and tendencies"""
     return OPPONENT_ANALYSIS
 
 @app.get("/api/draftprep/depth-charts")
 async def get_depth_charts():
-    """Get NFL depth charts with fantasy analysis"""
     return DEPTH_CHARTS
 
 @app.get("/api/draftprep/expert-picks")
 async def get_expert_picks():
-    """Get comprehensive expert picks and recommendations"""
     return EXPERT_PICKS
 
 @app.get("/api/draftprep/position-strategy")
 async def get_position_strategy():
-    """Get detailed position-by-position draft strategy"""
     return POSITION_STRATEGY
 
 @app.get("/api/draftprep/news")
 async def get_news_alerts():
-    """Get latest news and market movement alerts"""
     return {"alerts": NEWS_ALERTS}
 
 @app.get("/api/draftprep/all-data")
-async def get_all_draft_data():
-    """Get complete draft prep data structure"""
+async def get_all_draft_data(league: Optional[str] = Query(None, description="League key e.g. LOONGI or LOEG")):
+    l = resolve_league(league)
     return {
-        "league_settings": LEAGUE_SETTINGS,
-        "keepers": KEEPER_DATA,
-        "remaining_picks": REMAINING_PICKS,
-        "strategy": ROUND_BY_ROUND_STRATEGY,
+        "league_key": league or "LOONGI",
+        "league_settings": l.get("settings"),
+        "keepers": l.get("keepers"),
+        "remaining_picks": l.get("remaining_picks"),
+        "strategy": l.get("strategy", {}),
+        "draft_order": l.get("draft_order"),
         "values_sleepers": VALUES_AND_SLEEPERS,
         "platform_gaps": PLATFORM_ADP_GAPS,
         "risk_assessment": RISK_ASSESSMENT,
@@ -376,7 +307,7 @@ async def get_all_draft_data():
         "news": NEWS_ALERTS
     }
 
-# --------- External Rankings: FantasyPros CSV (from provided public URL) ---------
+# --------- External Rankings: FantasyPros CSV (from provided public URLs) ---------
 from functools import lru_cache
 import io
 import csv
@@ -384,6 +315,10 @@ import csv
 FP_DEFAULT_URL = os.getenv(
     "FP_OP_RANKINGS_URL",
     "https://customer-assets.emergentagent.com/job_gridiron-prep/artifacts/03sgpb3y_FantasyPros_2025_Draft_OP_Rankings%20%281%29.csv",
+)
+FP_DEPTH_CHARTS_URL = os.getenv(
+    "FP_DEPTH_CHARTS_URL",
+    "https://customer-assets.emergentagent.com/job_gridiron-prep/artifacts/a6px416r_FantasyPros_Fantasy_Football_2025_Depth_Charts%20%281%29.csv",
 )
 
 @lru_cache(maxsize=1)
@@ -407,6 +342,28 @@ async def get_fantasypros_rankings(url: Optional[str] = Query(None, description=
         raise HTTPException(status_code=502, detail=f"Failed to fetch CSV: {str(e)}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to parse CSV: {str(e)}")
+
+@lru_cache(maxsize=1)
+def _parse_fp_depth_csv_cached(csv_text: str):
+    f = io.StringIO(csv_text)
+    reader = csv.DictReader(f)
+    rows = [row for row in reader]
+    columns = reader.fieldnames or []
+    return {"columns": columns, "rows": rows, "count": len(rows)}
+
+@app.get("/api/draftprep/fantasypros-depth-charts")
+async def get_fantasypros_depth_charts(url: Optional[str] = Query(None, description="Optional depth charts CSV URL override")):
+    target_url = url or FP_DEPTH_CHARTS_URL
+    try:
+        r = await client.get(target_url, timeout=30.0)
+        r.raise_for_status()
+        csv_text = r.text
+        parsed = _parse_fp_depth_csv_cached(csv_text)
+        return {"source": target_url, **parsed}
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"Failed to fetch depth charts CSV: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to parse depth charts CSV: {str(e)}")
 
 # ---------------------- Helpers ----------------------
 

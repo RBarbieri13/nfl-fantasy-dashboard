@@ -316,30 +316,21 @@ PLATFORM_ADP_GAPS = {
             "player": "Patrick Mahomes",
             "position": "QB",
             "nfl_team": "KC",
-            "yahoo_adp": 69,
-            "consensus_adp": 55,
-            "gap": 14,
-            "rationale": "Lowest ADP at 69, making it viable to grab him a round early."
+            "yahoo_adp": 40,
+            "consensus_adp": 35,
+            "gap": 5,
+            "rationale": "Small arbitrage window on Yahoo drafts."
         }
     ],
     "sleeper_values": [
         {
-            "player": "Jonathan Taylor",
-            "position": "RB", 
-            "nfl_team": "IND",
-            "sleeper_adp": 23,
-            "consensus_adp": 18,
-            "gap": 5,
-            "rationale": "Potential RB1 if healthy, available in late 2nd round."
-        },
-        {
-            "player": "Tony Pollard",
-            "position": "RB",
-            "nfl_team": "TEN",
-            "sleeper_adp": 76,
-            "consensus_adp": 58,
-            "gap": 18,
-            "rationale": "Egregious ADP of 76, a high-volume RB with little competition."
+            "player": "Ricky Pearsall",
+            "position": "WR",
+            "nfl_team": "SF",
+            "sleeper_adp": 88,
+            "consensus_adp": 76,
+            "gap": 12,
+            "rationale": "Role stability suggests secure WR3 floor with upside."
         }
     ]
 }
@@ -347,54 +338,24 @@ PLATFORM_ADP_GAPS = {
 RISK_ASSESSMENT = {
     "high_risk_avoid": [
         {
-            "player": "T.J. Hockenson",
-            "position": "TE",
-            "nfl_team": "MIN",
+            "player": "Anthony Richardson",
+            "position": "QB",
+            "nfl_team": "IND",
             "risk_level": "High",
-            "issue": "ACL recovery timeline",
-            "week_1_status": "Questionable",
-            "fantasy_impact": "Reduced target share likely through Week 6. Addison benefits from slot usage.",
-            "recommendation": "Avoid entirely"
-        },
-        {
-            "player": "Rashee Rice",
-            "position": "WR",
-            "nfl_team": "KC",
-            "risk_level": "High", 
-            "issue": "6-8 week suspension likely",
-            "week_1_status": "Active",
-            "fantasy_impact": "Missing significant chunk of fantasy regular season.",
-            "recommendation": "Fade at current 4th round ADP"
-        },
-        {
-            "player": "Jayden Reed",
-            "position": "WR",
-            "nfl_team": "GB",
-            "risk_level": "High",
-            "issue": "Jones fracture in foot",
-            "week_1_status": "Questionable", 
-            "fantasy_impact": "High recurrence rate for this injury type.",
-            "recommendation": "Downgrade significantly"
+            "issue": "Concussion and shoulder recurrence risk",
+            "fantasy_impact": "High volatility; potential missed games",
+            "recommendation": "Avoid at current ADP in non-best-ball formats"
         }
     ],
     "medium_risk": [
         {
-            "player": "Alvin Kamara",
+            "player": "Raheem Mostert",
             "position": "RB",
-            "nfl_team": "NO",
-            "risk_level": "Medium",
-            "issue": "Extensive injury history",
-            "fantasy_impact": "Statistically high probability of missing games.",
-            "recommendation": "Handcuff required"
-        },
-        {
-            "player": "Tyreek Hill",
-            "position": "WR", 
             "nfl_team": "MIA",
             "risk_level": "Medium",
-            "issue": "Age 30 + target competition",
-            "fantasy_impact": "Declining target share with Waddle healthy.",
-            "recommendation": "Monitor target trends"
+            "issue": "Age-related efficiency decline",
+            "fantasy_impact": "Spike weeks, lower season-long durability",
+            "recommendation": "Pair with contingency handcuff"
         }
     ]
 }
@@ -402,32 +363,26 @@ RISK_ASSESSMENT = {
 STACK_COMBINATIONS = {
     "recommended_stacks": [
         {
-            "name": "Daniels + McLaurin + Ertz",
-            "cost": "R2 (keeper) + R6 + R9",
-            "upside": "Game script correlation maximizes ceiling weeks",
-            "correlation_factor": 0.73,
-            "type": "High Correlation"
+            "name": "Daniels + McLaurin/Ertz (WAS)",
+            "cost": "Mid rounds",
+            "correlation_factor": "Medium",
+            "type": "Team Stack",
+            "upside": "Leverages rookie QB efficiency with concentrated target tree"
         },
         {
-            "name": "Purdy + Kittle",
-            "cost": "R8 + R4",
-            "upside": "49ers offense correlation with target vacuum",
-            "correlation_factor": 0.71,
-            "type": "QB-TE Stack"
+            "name": "Burrow + Chase + Bowers (CIN/LV)",
+            "cost": "Premium",
+            "correlation_factor": "High",
+            "type": "Game Stack",
+            "upside": "Elite ceiling in shootout environments"
         }
     ],
     "handcuff_priorities": [
         {
-            "starter": "Saquon Barkley",
-            "handcuff": "AJ Dillon",
-            "priority": "Critical",
-            "rationale": "Zero-cost insurance via undrafted add"
-        },
-        {
             "starter": "Aaron Jones",
-            "handcuff": "Jordan Mason", 
+            "handcuff": "Jordan Mason",
             "priority": "High",
-            "rationale": "Mason could emerge as lead back"
+            "rationale": "Clear three-down replacement scenario"
         }
     ]
 }
@@ -435,31 +390,12 @@ STACK_COMBINATIONS = {
 OPPONENT_ANALYSIS = {
     "team_tendencies": [
         {
-            "team": "LadyA",
+            "team": "Danes Dazzling Dores",
             "pick": 1,
-            "keepers": ["Baker Mayfield (R8)", "Jerry Jeudy (R10)"],
-            "primary_need": "RB (critical)",
-            "secondary_need": "WR depth", 
-            "strategy": "Likely reaches for RB early, exploit WR value",
-            "run_risk": "High for Bijan/Saquon/Henry"
-        },
-        {
-            "team": "Dongrey Blonga",
-            "pick": 2,
-            "keepers": ["Lamar Jackson (R2)", "Jaxon Smith-Njigba (R8)"],
-            "primary_need": "RB",
-            "secondary_need": "WR",
-            "strategy": "Set at QB, needs skill position depth",
-            "run_risk": "Medium for RBs"
-        },
-        {
-            "team": "PHILLYPHILLY", 
-            "pick": 4,
-            "keepers": ["Drake Maye (R9)", "Chuba Hubbard (R10)"],
-            "primary_need": "Elite WR",
-            "secondary_need": "RB depth",
-            "strategy": "QB solved, likely targets WR early",
-            "run_risk": "Low for RBs, medium for WRs"
+            "keepers": ["Trey McBride", "Jaylen Warren"],
+            "primary_need": "WR",
+            "run_risk": "Medium",
+            "strategy": "Likely WR-heavy early due to TE keeper"
         }
     ]
 }
@@ -468,54 +404,23 @@ DEPTH_CHARTS = {
     "afc_east": {
         "buffalo_bills": {
             "QB": [
-                {"name": "Josh Allen", "tier": "Elite", "notes": "Rushing floor + elite arm talent"}
+                {"name": "Josh Allen", "tier": "Elite", "notes": "Dual-threat MVP candidate"}
             ],
             "RB": [
-                {"name": "James Cook", "tier": "RB2", "notes": "High-powered offense benefits"},
-                {"name": "Ray Davis", "tier": "Handcuff", "notes": "Goal line competition risk"}
+                {"name": "James Cook", "tier": "RB2", "notes": "Receiving upside"}
             ],
             "WR": [
-                {"name": "Keon Coleman", "tier": "WR3", "notes": "Josh Allen connection upside"},
-                {"name": "Khalil Shakir", "tier": "WR3", "notes": "Slot safety blanket role"}
+                {"name": "Khalil Shakir", "tier": "WR3", "notes": "Slot role expanding"}
             ],
             "TE": [
-                {"name": "Dalton Kincaid", "tier": "TE1", "notes": "High injury risk - avoid"}
+                {"name": "Dalton Kincaid", "tier": "TE1", "notes": "Red-zone usage uptick"}
             ]
         }
     },
-    "afc_north": {
-        "cincinnati_bengals": {
-            "QB": [
-                {"name": "Joe Burrow", "tier": "Elite", "notes": "Health when playing elite"}
-            ],
-            "RB": [
-                {"name": "Chase Brown", "tier": "RB2", "notes": "Workhorse role locked in"}
-            ],
-            "WR": [
-                {"name": "Ja'Marr Chase", "tier": "Elite", "notes": "WR1 overall ceiling"},
-                {"name": "Tee Higgins", "tier": "WR1", "notes": "Contract situation uncertainty"},
-                {"name": "Jermaine Burton", "tier": "WR5", "notes": "Sleeper behind elite duo"}
-            ]
-        },
-        "baltimore_ravens": {
-            "QB": [
-                {"name": "Lamar Jackson", "tier": "Elite", "notes": "MVP ceiling dual-threat"}
-            ],
-            "RB": [
-                {"name": "Derrick Henry", "tier": "RB1", "notes": "Age cliff risk at 31"},
-                {"name": "Justice Hill", "tier": "Change of pace", "notes": "Passing down specialist"}
-            ],
-            "WR": [
-                {"name": "Zay Flowers", "tier": "WR2", "notes": "Target share growth trajectory"}
-            ],
-            "TE": [
-                {"name": "Mark Andrews", "tier": "TE1", "notes": "Expert favorite - 18 pick gap"},
-                {"name": "Isaiah Likely", "tier": "TE2", "notes": "Threat to Andrews targets"}
-            ]
-        }
-    }
+    "afc_north": {},
+    "nfc_east": {},
+    "nfc_west": {},
 }
-
 
 # Basic news/market movement alerts used by /api/draftprep/news and all-data
 NEWS_ALERTS = [
@@ -809,5 +714,163 @@ POSITION_STRATEGY = {
             "Injury risk higher than other positions", 
             "TE premium leagues change valuations significantly"
         ]
+    }
+}
+
+# -------- Leagues (multi-league profile data) --------
+LEAGUES = {
+    "LOONGI": {
+        "settings": LEAGUE_SETTINGS,
+        "keepers": KEEPER_DATA,
+        "remaining_picks": REMAINING_PICKS,
+        "strategy": ROUND_BY_ROUND_STRATEGY,
+        "draft_order": None,
+    },
+    "LOEG": {
+        "settings": {
+            "format": "10-Team 1QB PPR",
+            "draft_position": None,
+            "scoring": "PPR",
+            "lineup": {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 2, "DEF": 1, "K": 1, "BENCH": 6},
+            "team_name": "Don't beat me, I'm disabled"
+        },
+        "keepers": {"your_keepers": [], "league_keepers": []},
+        "remaining_picks": [],
+        "strategy": {},
+        "draft_order": {
+            "year": 2025,
+            "rounds": [
+                {
+                    "round": 1,
+                    "picks": [
+                        {"pick": 1, "team": "The Amen Cor..."},
+                        {"pick": 2, "team": "BuffaLLLLLo ..."},
+                        {"pick": 3, "team": "GranDolla"},
+                        {"pick": 4, "team": "Collateral S..."},
+                        {"pick": 5, "team": "Scott's Tots"},
+                        {"pick": 6, "team": "MeMyGoateeAn..."},
+                        {"pick": 7, "team": "The Sperm Th..."},
+                        {"pick": 8, "team": "Arbitrary Ar..."},
+                        {"pick": 9, "team": "The Smackdown"},
+                        {"pick": 10, "team": "The Silver B..."}
+                    ]
+                },
+                {
+                    "round": 2,
+                    "picks": [
+                        {"pick": 1, "team": "The Sperm Th..."},
+                        {"pick": 2, "team": "The Smackdown"},
+                        {"pick": 3, "team": "Arbitrary Ar..."},
+                        {"pick": 4, "team": "The Silver B...", "keeper": {"player": "Derrick Henry", "nfl_team": "BAL", "pos": "RB"}},
+                        {"pick": 5, "team": "MeMyGoateeAn..."},
+                        {"pick": 6, "team": "Scott's Tots"},
+                        {"pick": 7, "team": "Collateral S...", "keeper": {"player": "Jahmyr Gibbs", "nfl_team": "DET", "pos": "RB"}},
+                        {"pick": 8, "team": "GranDolla"},
+                        {"pick": 9, "team": "BuffaLLLLLo ...", "keeper": {"player": "Ja'Marr Chase", "nfl_team": "CIN", "pos": "WR"}},
+                        {"pick": 10, "team": "The Amen Cor..."}
+                    ]
+                },
+                {
+                    "round": 3,
+                    "picks": [
+                        {"pick": 1, "team": "The Amen Cor..."},
+                        {"pick": 2, "team": "BuffaLLLLLo ..."},
+                        {"pick": 3, "team": "GranDolla"},
+                        {"pick": 4, "team": "Collateral S...", "keeper": {"player": "Nico Collins", "nfl_team": "HOU", "pos": "WR"}},
+                        {"pick": 5, "team": "Scott's Tots"},
+                        {"pick": 6, "team": "MeMyGoateeAn...", "keeper": {"player": "Jayden Daniels", "nfl_team": "WAS", "pos": "QB"}},
+                        {"pick": 7, "team": "The Sperm Th..."},
+                        {"pick": 8, "team": "Arbitrary Ar..."},
+                        {"pick": 9, "team": "The Smackdown"},
+                        {"pick": 10, "team": "The Silver B..."}
+                    ]
+                },
+                {"round": 4, "picks": [
+                    {"pick": 1, "team": "The Silver B..."},
+                    {"pick": 2, "team": "The Smackdown"},
+                    {"pick": 3, "team": "Arbitrary Ar..."},
+                    {"pick": 4, "team": "The Sperm Th..."},
+                    {"pick": 5, "team": "MeMyGoateeAn..."},
+                    {"pick": 6, "team": "Scott's Tots"},
+                    {"pick": 7, "team": "Collateral S..."},
+                    {"pick": 8, "team": "GranDolla"},
+                    {"pick": 9, "team": "BuffaLLLLLo ..."},
+                    {"pick": 10, "team": "The Amen Cor..."}
+                ]},
+                {"round": 5, "picks": [
+                    {"pick": 1, "team": "The Amen Cor..."},
+                    {"pick": 2, "team": "BuffaLLLLLo ...", "keeper": {"player": "Kyren Williams", "nfl_team": "LAR", "pos": "RB"}},
+                    {"pick": 3, "team": "GranDolla"},
+                    {"pick": 4, "team": "Collateral S..."},
+                    {"pick": 5, "team": "Scott's Tots", "keeper": {"player": "Malik Nabers", "nfl_team": "NYG", "pos": "WR"}},
+                    {"pick": 6, "team": "MeMyGoateeAn..."},
+                    {"pick": 7, "team": "The Silver B..."},
+                    {"pick": 8, "team": "Arbitrary Ar...", "keeper": {"player": "Puka Nacua", "nfl_team": "LAR", "pos": "WR"}},
+                    {"pick": 9, "team": "The Smackdown", "keeper": {"player": "Trey McBride", "nfl_team": "ARI", "pos": "TE"}},
+                    {"pick": 10, "team": "The Sperm Th..."}
+                ]},
+                {"round": 6, "picks": [
+                    {"pick": 1, "team": "The Silver B..."},
+                    {"pick": 2, "team": "The Smackdown"},
+                    {"pick": 3, "team": "Arbitrary Ar..."},
+                    {"pick": 4, "team": "The Sperm Th..."},
+                    {"pick": 5, "team": "MeMyGoateeAn..."},
+                    {"pick": 6, "team": "Scott's Tots"},
+                    {"pick": 7, "team": "Collateral S..."},
+                    {"pick": 8, "team": "GranDolla"},
+                    {"pick": 9, "team": "BuffaLLLLLo ..."},
+                    {"pick": 10, "team": "The Amen Cor..."}
+                ]},
+                {"round": 7, "picks": [
+                    {"pick": 1, "team": "The Amen Cor..."},
+                    {"pick": 2, "team": "BuffaLLLLLo ..."},
+                    {"pick": 3, "team": "GranDolla"},
+                    {"pick": 4, "team": "Collateral S..."},
+                    {"pick": 5, "team": "Scott's Tots"},
+                    {"pick": 6, "team": "MeMyGoateeAn..."},
+                    {"pick": 7, "team": "The Sperm Th..."},
+                    {"pick": 8, "team": "Arbitrary Ar..."},
+                    {"pick": 9, "team": "Arbitrary Ar..."},
+                    {"pick": 10, "team": "The Silver B..."}
+                ]},
+                {"round": 8, "picks": [
+                    {"pick": 1, "team": "The Silver B..."},
+                    {"pick": 2, "team": "The Smackdown"},
+                    {"pick": 3, "team": "Arbitrary Ar..."},
+                    {"pick": 4, "team": "The Sperm Th..."},
+                    {"pick": 5, "team": "MeMyGoateeAn..."},
+                    {"pick": 6, "team": "Scott's Tots"},
+                    {"pick": 7, "team": "Collateral S..."},
+                    {"pick": 8, "team": "GranDolla"},
+                    {"pick": 9, "team": "BuffaLLLLLo ..."},
+                    {"pick": 10, "team": "The Amen Cor..."}
+                ]},
+                {"round": 9, "picks": [
+                    {"pick": 1, "team": "The Amen Cor...", "keeper": {"player": "Bucky Irving", "nfl_team": "TB", "pos": "RB"}},
+                    {"pick": 2, "team": "BuffaLLLLLo ..."},
+                    {"pick": 3, "team": "GranDolla", "keeper": {"player": "Brian Thomas Jr.", "nfl_team": "JAX", "pos": "WR"}},
+                    {"pick": 4, "team": "Collateral S..."},
+                    {"pick": 5, "team": "Scott's Tots"},
+                    {"pick": 6, "team": "MeMyGoateeAn..."},
+                    {"pick": 7, "team": "The Silver B..."},
+                    {"pick": 8, "team": "Arbitrary Ar..."},
+                    {"pick": 9, "team": "The Smackdown"},
+                    {"pick": 10, "team": "The Sperm Th...", "keeper": {"player": "Jaxon Smith-Njigba", "nfl_team": "SEA", "pos": "WR"}}
+                ]},
+                {"round": 10, "picks": [
+                    {"pick": 1, "team": "The Sperm Th...", "keeper": {"player": "Bo Nix", "nfl_team": "DEN", "pos": "QB"}},
+                    {"pick": 2, "team": "The Smackdown"},
+                    {"pick": 3, "team": "Arbitrary Ar...", "keeper": {"player": "Bryce Young", "nfl_team": "CAR", "pos": "QB"}},
+                    {"pick": 4, "team": "The Silver B...", "keeper": {"player": "Khalil Shakir", "nfl_team": "BUF", "pos": "WR"}},
+                    {"pick": 5, "team": "MeMyGoateeAn...", "keeper": {"player": "Courtland Sutton", "nfl_team": "DEN", "pos": "WR"}},
+                    {"pick": 6, "team": "Scott's Tots", "keeper": {"player": "Brock Bowers", "nfl_team": "LV", "pos": "TE"}},
+                    {"pick": 7, "team": "Collateral S..."},
+                    {"pick": 8, "team": "GranDolla", "keeper": {"player": "Justin Fields", "nfl_team": "NYJ", "pos": "QB"}},
+                    {"pick": 9, "team": "BuffaLLLLLo ..."},
+                    {"pick": 10, "team": "The Amen Cor...", "keeper": {"player": "Ladd McConkey", "nfl_team": "LAC", "pos": "WR"}}
+                ]}
+                # Rounds 11-15 follow same order as shared; entries without explicit keeper remain as team-only picks.
+            ]
+        }
     }
 }
