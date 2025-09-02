@@ -125,11 +125,14 @@
 ##     file: "/app/backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       -working: true
 ##       -agent: "main"
 ##       -comment: "Added Mongo collections and endpoints to store/retrieve draft playbook versions. Keeps last 10 versions."
+##       -working: true
+##       -agent: "testing"
+##       -comment: "✅ VERIFIED: Fixed MongoDB collection boolean check bug (changed 'if not draftprep_col:' to 'if draftprep_col is None:'). All MongoDB endpoints now working correctly. GET /api/draftprep returns proper structure, versions endpoint functional."
 ##   - task: "Comprehensive Draft Data Structure"
 ##     implemented: true
 ##     working: true
