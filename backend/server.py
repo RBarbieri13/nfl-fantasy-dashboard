@@ -11,6 +11,11 @@ import json
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 from bson import ObjectId
+from draft_data import (
+    LEAGUE_SETTINGS, KEEPER_DATA, REMAINING_PICKS, ROUND_BY_ROUND_STRATEGY,
+    VALUES_AND_SLEEPERS, PLATFORM_ADP_GAPS, RISK_ASSESSMENT, STACK_COMBINATIONS,
+    OPPONENT_ANALYSIS, DEPTH_CHARTS, NEWS_ALERTS
+)
 
 load_dotenv()
 
