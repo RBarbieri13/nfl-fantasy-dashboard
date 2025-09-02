@@ -1,0 +1,738 @@
+import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
+// Comprehensive Draft Prep Dashboard with all detailed content
+export function ComprehensiveDraftPrep() {
+  const [activeTab, setActiveTab] = useState("league-hub");
+
+  // Fetch all draft data
+  const { data: allData, isLoading } = useQuery({
+    queryKey: ["draftprep-all"],
+    queryFn: async () => {
+      const res = await fetch(`${BACKEND_URL}/api/draftprep/all-data`);
+      if (!res.ok) throw new Error("Failed to fetch draft data");
+      return res.json();
+    },
+  });
+
+  const tabs = [
+    { key: "league-hub", label: "League Hub", icon: "🏈" },
+    { key: "draft-board", label: "Draft Board", icon: "📋" },
+    { key: "pick-plan", label: "My Team: Pick Plan", icon: "🎯" },
+    { key: "values-sleepers", label: "Values & Sleepers", icon: "💎" },
+    { key: "adp-gaps", label: "ADP Risers/Fallers", icon: "📈" },
+    { key: "avoid", label: "Players to Avoid", icon: "⚠️" },
+    { key: "opponents", label: "Opponent Tendencies", icon: "👥" },
+    { key: "stacks", label: "Stacks & Correlation", icon: "🔗" },
+    { key: "depth-charts", label: "Depth Charts", icon: "📊" },
+    { key: "platform-gaps", label: "Platform ADP Gaps", icon: "💰" },
+    { key: "risk-matrix", label: "Risk Matrix", icon: "🚨" },
+    { key: "draft-day", label: "Draft Day Mode", icon: "⚡" }
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading comprehensive draft data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const renderTabContent = () => {
+    if (!allData) return <div>No data available</div>;
+
+    switch (activeTab) {
+      case "league-hub":
+        return <LeagueHub data={allData} />;
+      case "draft-board":
+        return <DraftBoard data={allData} />;
+      case "pick-plan":
+        return <PickPlan data={allData} />;
+      case "values-sleepers":
+        return <ValuesSleepers data={allData} />;
+      case "adp-gaps":
+        return <ADPGaps data={allData} />;
+      case "avoid":
+        return <PlayersToAvoid data={allData} />;
+      case "opponents":
+        return <OpponentTendencies data={allData} />;
+      case "stacks":
+        return <StacksCorrelation data={allData} />;
+      case "depth-charts":
+        return <DepthCharts data={allData} />;
+      case "platform-gaps":
+        return <PlatformGaps data={allData} />;
+      case "risk-matrix":
+        return <RiskMatrix data={allData} />;
+      case "draft-day":
+        return <DraftDayMode data={allData} />;
+      default:
+        return <div>Select a tab</div>;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+      {/* Header */}
+      <div className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">
+                Fantasy Football Command Center
+              </h1>
+              <p className="text-gray-600 mt-1">
+                12-Team Superflex PPR • Pick #3 • Don't beat me I'm disabled
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-gray-500">Draft Status</div>
+              <div className="text-lg font-semibold text-green-600">Ready</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="flex gap-6">
+          {/* Left Sidebar - Tab Navigation */}
+          <div className="w-64 flex-none">
+            <div className="bg-white rounded-lg shadow-sm border sticky top-6">
+              <div className="p-4 border-b">
+                <h3 className="font-semibold text-gray-900">Draft Prep Tabs</h3>
+              </div>
+              <nav className="p-2">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`w-full text-left px-3 py-2.5 rounded-md mb-1 transition-colors ${
+                      activeTab === tab.key
+                        ? "bg-blue-100 text-blue-700 font-medium"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    <span className="mr-2">{tab.icon}</span>
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1">
+            <div className="bg-white rounded-lg shadow-sm border min-h-96">
+              {renderTabContent()}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// League Hub Component
+function LeagueHub({ data }) {
+  const settings = data.league_settings;
+  const keepers = data.keepers;
+  
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">League Hub</h2>
+      
+      {/* League Settings */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-4">
+          <h3 className="font-semibold text-blue-900 mb-3">League Format</h3>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span>Format:</span>
+              <span className="font-semibold">{settings.format}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Draft Position:</span>
+              <span className="font-semibold">#{settings.draft_position}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Scoring:</span>
+              <span className="font-semibold">{settings.scoring}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-4">
+          <h3 className="font-semibold text-green-900 mb-3">Your Keepers</h3>
+          <div className="space-y-2">
+            {keepers.your_keepers.map((keeper, idx) => (
+              <div key={idx} className="text-sm">
+                <div className="font-semibold">{keeper.player}</div>
+                <div className="text-green-700">
+                  R{keeper.round} ({keeper.nfl_team} {keeper.position}) - 
+                  +{keeper.value_generated} picks value
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg p-4">
+          <h3 className="font-semibold text-purple-900 mb-3">Lineup Requirements</h3>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            {Object.entries(settings.lineup).map(([pos, count]) => (
+              <div key={pos} className="flex justify-between">
+                <span>{pos}:</span>
+                <span className="font-semibold">{count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Your Remaining Picks */}
+      <div className="mb-8">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Your Remaining Picks</h3>
+        <div className="bg-gray-50 rounded-lg p-4">
+          <div className="flex flex-wrap gap-2">
+            {data.remaining_picks.map((pick, idx) => (
+              <div key={idx} className="bg-white px-3 py-1 rounded-md border text-sm font-semibold">
+                #{pick}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* All League Keepers */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">League Keeper Analysis</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {keepers.league_keepers.map((team, idx) => (
+            <div key={idx} className="border rounded-lg p-4">
+              <h4 className="font-semibold text-gray-900 mb-2">{team.team}</h4>
+              <div className="space-y-1">
+                {team.keepers.map((keeper, kidx) => (
+                  <div key={kidx} className="text-sm text-gray-600">
+                    R{keeper.round} ({keeper.overall}) - {keeper.player} ({keeper.nfl_team} {keeper.position})
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Draft Board Component  
+function DraftBoard({ data }) {
+  const keepers = data.keepers.league_keepers;
+  
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Draft Board</h2>
+      
+      <div className="mb-6">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h3 className="font-semibold text-blue-900 mb-2">Draft Board Overview</h3>
+          <p className="text-sm text-blue-800">
+            Track all keeper values and remaining draft capital for each team. 
+            Use this to predict opponent behavior and identify value opportunities.
+          </p>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse border border-gray-300">
+          <thead>
+            <tr className="bg-gray-50">
+              <th className="border border-gray-300 px-4 py-3 text-left font-semibold">Team</th>
+              <th className="border border-gray-300 px-4 py-3 text-left font-semibold">Keeper 1</th>
+              <th className="border border-gray-300 px-4 py-3 text-left font-semibold">Keeper 2</th>
+              <th className="border border-gray-300 px-4 py-3 text-left font-semibold">Primary Need</th>
+              <th className="border border-gray-300 px-4 py-3 text-left font-semibold">Strategy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {keepers.map((team, idx) => (
+              <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                <td className="border border-gray-300 px-4 py-3 font-semibold">
+                  {team.team}
+                </td>
+                <td className="border border-gray-300 px-4 py-3">
+                  <div className="text-sm">
+                    <div className="font-medium">{team.keepers[0]?.player || "None"}</div>
+                    {team.keepers[0] && (
+                      <div className="text-gray-600">
+                        R{team.keepers[0].round} ({team.keepers[0].nfl_team} {team.keepers[0].position})
+                      </div>
+                    )}
+                  </div>
+                </td>
+                <td className="border border-gray-300 px-4 py-3">
+                  <div className="text-sm">
+                    <div className="font-medium">{team.keepers[1]?.player || "None"}</div>
+                    {team.keepers[1] && (
+                      <div className="text-gray-600">
+                        R{team.keepers[1].round} ({team.keepers[1].nfl_team} {team.keepers[1].position})
+                      </div>
+                    )}
+                  </div>
+                </td>
+                <td className="border border-gray-300 px-4 py-3 text-sm">
+                  {getTeamNeed(team)}
+                </td>
+                <td className="border border-gray-300 px-4 py-3 text-sm">
+                  {getTeamStrategy(team)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// Helper functions for draft board analysis
+function getTeamNeed(team) {
+  const positions = team.keepers.map(k => k.position);
+  if (!positions.includes("QB")) return "QB (Critical)";
+  if (!positions.includes("RB")) return "RB (High)";
+  if (!positions.includes("WR")) return "WR (High)";
+  return "Depth/BPA";
+}
+
+function getTeamStrategy(team) {
+  const positions = team.keepers.map(k => k.position);
+  if (positions.includes("QB") && positions.includes("RB")) return "WR focused build";
+  if (positions.includes("QB")) return "RB early, then WR";
+  return "QB desperation likely";
+}
+
+// Pick Plan Component
+function PickPlan({ data }) {
+  const strategy = data.strategy;
+  const picks = data.remaining_picks;
+  
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">My Team: Pick Plan</h2>
+      
+      <div className="mb-6">
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+          <h3 className="font-semibold text-green-900 mb-2">Draft Strategy Overview</h3>
+          <p className="text-sm text-green-800">
+            With Daniels and Nacua as keepers, you have massive positional advantages. 
+            Focus on RB early, then build depth and exploit value.
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        {Object.entries(strategy).map(([round, info]) => (
+          <div key={round} className="border rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold text-gray-900 capitalize">
+                {round.replace('_', ' ')} - Pick #{info.pick}
+              </h3>
+              {info.status && (
+                <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm font-semibold">
+                  {info.status}
+                </span>
+              )}
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <h4 className="font-semibold text-gray-700 mb-2">Strategy</h4>
+                <p className="text-sm text-gray-600 mb-2">{info.primary_strategy || info.strategy}</p>
+                {info.rationale && (
+                  <p className="text-xs text-gray-500">{info.rationale}</p>
+                )}
+              </div>
+              
+              <div>
+                <h4 className="font-semibold text-gray-700 mb-2">Targets</h4>
+                <div className="space-y-1">
+                  {(info.primary_targets || info.targets || []).map((target, idx) => (
+                    <div key={idx} className="text-sm bg-gray-50 px-2 py-1 rounded">
+                      {target}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Values & Sleepers Component
+function ValuesSleepers({ data }) {
+  const values = data.values_sleepers;
+  
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Values & Sleepers</h2>
+      
+      {/* Tier 1 - Foundational Values */}
+      <div className="mb-8">
+        <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+          <span className="w-4 h-4 bg-purple-500 rounded-full mr-2"></span>
+          Tier 1: Foundational Value (Rounds 3-6)
+        </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {values.tier_1_foundational.map((player, idx) => (
+            <div key={idx} className="border border-purple-200 rounded-lg p-4 bg-purple-50">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-semibold text-purple-900">
+                  {player.player} ({player.nfl_team} {player.position})
+                </h4>
+                <div className="text-right">
+                  <div className="text-sm text-purple-700">VOA: +{player.voa_score}</div>
+                  <div className="text-xs text-purple-600">ADP: {player.adp_rank}</div>
+                </div>
+              </div>
+              <p className="text-sm text-purple-800 mb-2">{player.rationale}</p>
+              <div className="text-xs text-purple-600">Source: {player.source}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Tier 2 - Calculated Gambles */}
+      <div className="mb-8">
+        <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+          <span className="w-4 h-4 bg-blue-500 rounded-full mr-2"></span>
+          Tier 2: Calculated Gambles (Rounds 7+)
+        </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {values.tier_2_calculated_gambles.map((player, idx) => (
+            <div key={idx} className="border border-blue-200 rounded-lg p-4 bg-blue-50">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-semibold text-blue-900">
+                  {player.player} ({player.nfl_team} {player.position})
+                </h4>
+                <div className="text-right">
+                  <div className="text-sm text-blue-700">VOA: +{player.voa_score}</div>
+                  <div className="text-xs text-blue-600">ADP: {player.adp_rank}</div>
+                </div>
+              </div>
+              <p className="text-sm text-blue-800 mb-2">{player.rationale}</p>
+              <div className="text-xs text-blue-600">Source: {player.source}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Tier 3 - Elite Handcuffs */}
+      <div>
+        <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+          <span className="w-4 h-4 bg-green-500 rounded-full mr-2"></span>
+          Tier 3: Elite Insurance Policies (Late Rounds)
+        </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {values.tier_3_elite_handcuffs.map((player, idx) => (
+            <div key={idx} className="border border-green-200 rounded-lg p-4 bg-green-50">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-semibold text-green-900">
+                  {player.player} ({player.nfl_team} {player.position})
+                </h4>
+                <div className="text-right">
+                  <div className="text-sm text-green-700">VOA: +{player.voa_score}</div>
+                  <div className="text-xs text-green-600">ADP: {player.adp_rank}</div>
+                </div>
+              </div>
+              <p className="text-sm text-green-800 mb-2">{player.rationale}</p>
+              <div className="text-xs text-green-600">Source: {player.source}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ADP Gaps Component (Placeholder - would continue implementing all components)
+function ADPGaps({ data }) {
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">ADP Risers/Fallers</h2>
+      <div className="text-center py-12 text-gray-500">
+        Market movement analysis and expert vs consensus gaps coming soon...
+      </div>
+    </div>
+  );
+}
+
+// Placeholder components for other tabs
+function PlayersToAvoid({ data }) {
+  const riskData = data.risk_assessment;
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Players to Avoid</h2>
+      
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold text-red-700 mb-4">High Risk - Avoid Entirely</h3>
+          <div className="space-y-3">
+            {riskData.high_risk_avoid.map((player, idx) => (
+              <div key={idx} className="border border-red-200 rounded-lg p-4 bg-red-50">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-red-900">
+                    {player.player} ({player.nfl_team} {player.position})
+                  </h4>
+                  <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-semibold">
+                    {player.risk_level}
+                  </span>
+                </div>
+                <div className="text-sm text-red-800 mb-1">
+                  <strong>Issue:</strong> {player.issue}
+                </div>
+                <div className="text-sm text-red-700 mb-2">
+                  <strong>Impact:</strong> {player.fantasy_impact}
+                </div>
+                <div className="text-xs text-red-600">
+                  <strong>Recommendation:</strong> {player.recommendation}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-yellow-700 mb-4">Medium Risk - Proceed with Caution</h3>
+          <div className="space-y-3">
+            {riskData.medium_risk.map((player, idx) => (
+              <div key={idx} className="border border-yellow-200 rounded-lg p-4 bg-yellow-50">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-yellow-900">
+                    {player.player} ({player.nfl_team} {player.position})
+                  </h4>
+                  <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-semibold">
+                    {player.risk_level}
+                  </span>
+                </div>
+                <div className="text-sm text-yellow-800 mb-1">
+                  <strong>Issue:</strong> {player.issue}
+                </div>
+                <div className="text-sm text-yellow-700 mb-2">
+                  <strong>Impact:</strong> {player.fantasy_impact}
+                </div>
+                <div className="text-xs text-yellow-600">
+                  <strong>Recommendation:</strong> {player.recommendation}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OpponentTendencies({ data }) {
+  const opponents = data.opponents.team_tendencies;
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Opponent Tendencies</h2>
+      <div className="space-y-4">
+        {opponents.map((team, idx) => (
+          <div key={idx} className="border rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-gray-900">{team.team}</h3>
+              <span className="text-sm text-gray-500">Pick #{team.pick}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div>
+                <div className="font-medium text-gray-700">Keepers</div>
+                <div className="text-gray-600">{team.keepers.join(", ")}</div>
+              </div>
+              <div>
+                <div className="font-medium text-gray-700">Primary Need</div>
+                <div className="text-gray-600">{team.primary_need}</div>
+              </div>
+              <div>
+                <div className="font-medium text-gray-700">Run Risk</div>
+                <div className="text-gray-600">{team.run_risk}</div>
+              </div>
+            </div>
+            <div className="mt-2 text-sm text-gray-600">
+              <strong>Strategy:</strong> {team.strategy}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StacksCorrelation({ data }) {
+  const stacks = data.stacks;
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Stacks & Correlation</h2>
+      
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Recommended Stacks</h3>
+          <div className="space-y-3">
+            {stacks.recommended_stacks.map((stack, idx) => (
+              <div key={idx} className="border border-blue-200 rounded-lg p-4 bg-blue-50">
+                <h4 className="font-semibold text-blue-900 mb-2">{stack.name}</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <div className="font-medium text-blue-700">Cost</div>
+                    <div className="text-blue-600">{stack.cost}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-blue-700">Correlation</div>
+                    <div className="text-blue-600">{stack.correlation_factor}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-blue-700">Type</div>
+                    <div className="text-blue-600">{stack.type}</div>
+                  </div>
+                </div>
+                <div className="mt-2 text-sm text-blue-800">{stack.upside}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Handcuff Priorities</h3>
+          <div className="space-y-3">
+            {stacks.handcuff_priorities.map((handcuff, idx) => (
+              <div key={idx} className="border border-green-200 rounded-lg p-4 bg-green-50">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-green-900">
+                    {handcuff.starter} → {handcuff.handcuff}
+                  </h4>
+                  <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-semibold">
+                    {handcuff.priority}
+                  </span>
+                </div>
+                <div className="text-sm text-green-800">{handcuff.rationale}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DepthCharts({ data }) {
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Depth Charts</h2>
+      <div className="text-center py-12 text-gray-500">
+        NFL depth chart analysis with fantasy insights coming soon...
+      </div>
+    </div>
+  );
+}
+
+function PlatformGaps({ data }) {
+  const gaps = data.platform_gaps;
+  
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Platform ADP Gaps</h2>
+      
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">ESPN Values</h3>
+          <div className="space-y-3">
+            {gaps.espn_values.map((player, idx) => (
+              <div key={idx} className="border border-orange-200 rounded-lg p-4 bg-orange-50">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-orange-900">
+                    {player.player} ({player.nfl_team} {player.position})
+                  </h4>
+                  <div className="text-right">
+                    <div className="text-sm text-orange-700">Gap: +{player.gap}</div>
+                    <div className="text-xs text-orange-600">ESPN: {player.espn_adp}</div>
+                  </div>
+                </div>
+                <p className="text-sm text-orange-800">{player.rationale}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Yahoo Values</h3>
+          <div className="space-y-3">
+            {gaps.yahoo_values.map((player, idx) => (
+              <div key={idx} className="border border-purple-200 rounded-lg p-4 bg-purple-50">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-purple-900">
+                    {player.player} ({player.nfl_team} {player.position})
+                  </h4>
+                  <div className="text-right">
+                    <div className="text-sm text-purple-700">Gap: {player.gap > 0 ? '+' : ''}{player.gap}</div>
+                    <div className="text-xs text-purple-600">Yahoo: {player.yahoo_adp}</div>
+                  </div>
+                </div>
+                <p className="text-sm text-purple-800">{player.rationale}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Sleeper Values</h3>
+          <div className="space-y-3">
+            {gaps.sleeper_values.map((player, idx) => (
+              <div key={idx} className="border border-indigo-200 rounded-lg p-4 bg-indigo-50">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-indigo-900">
+                    {player.player} ({player.nfl_team} {player.position})
+                  </h4>
+                  <div className="text-right">
+                    <div className="text-sm text-indigo-700">Gap: +{player.gap}</div>
+                    <div className="text-xs text-indigo-600">Sleeper: {player.sleeper_adp}</div>
+                  </div>
+                </div>
+                <p className="text-sm text-indigo-800">{player.rationale}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RiskMatrix({ data }) {
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Risk Matrix</h2>
+      <div className="text-center py-12 text-gray-500">
+        Comprehensive risk analysis matrix coming soon...
+      </div>
+    </div>
+  );
+}
+
+function DraftDayMode({ data }) {
+  return (
+    <div className="p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Draft Day Mode</h2>
+      <div className="text-center py-12 text-gray-500">
+        Live draft day tools and analytics coming soon...
+      </div>
+    </div>
+  );
+}
