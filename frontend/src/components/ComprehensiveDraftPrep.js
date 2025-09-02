@@ -38,6 +38,7 @@ export function ComprehensiveDraftPrep() {
     { key: "position-strategy", label: "Position Strategy", icon: "📚" },
     { key: "values-sleepers", label: "Values & Sleepers", icon: "💎" },
     { key: "adp-gaps", label: "ADP Risers/Fallers", icon: "📈" },
+    { key: "macro-strategy", label: "Macro Strategy", icon: "🧠" },
     { key: "avoid", label: "Players to Avoid", icon: "⚠️" },
     { key: "opponents", label: "Opponent Tendencies", icon: "👥" },
     { key: "stacks", label: "Stacks & Correlation", icon: "🔗" },
