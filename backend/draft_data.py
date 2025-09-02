@@ -732,7 +732,7 @@ LEAGUES = {
             "draft_position": 8,
             "scoring": "PPR",
             "lineup": {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 2, "DEF": 1, "K": 1, "BENCH": 6},
-            "team_name": "Don't beat me, I'm disabled"
+            "team_name": "Arbitrarily Arbutrags"
         },
         "keepers": {"your_keepers": [], "league_keepers": []},
         "remaining_picks": [8, 13, 28, 33, 48, 53, 68, 73, 88, 93, 108, 113, 128, 133, 148],
