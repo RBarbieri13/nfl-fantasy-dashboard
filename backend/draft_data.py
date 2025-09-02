@@ -516,6 +516,25 @@ DEPTH_CHARTS = {
     }
 }
 
+
+# Basic news/market movement alerts used by /api/draftprep/news and all-data
+NEWS_ALERTS = [
+    {
+        "timestamp": "2025-06-01T12:00:00Z",
+        "headline": "Coaching scheme changes boost outside zone usage in SEA and MIN",
+        "impact": "RB value up",
+        "players": ["Kenneth Walker III", "Jordan Mason"],
+        "notes": "Both teams expected to emphasize outside-zone; improves YAC profiles."
+    },
+    {
+        "timestamp": "2025-06-02T09:30:00Z",
+        "headline": "Patriots bolster WR room; rookie QB Maye early chemistry reports positive",
+        "impact": "QB upside",
+        "players": ["Drake Maye"],
+        "notes": "Beat reports note designed rollout/RPO packages in camp."
+    }
+]
+
 EXPERT_PICKS = {
     "erickson_must_haves": {
         "quarterbacks": [
