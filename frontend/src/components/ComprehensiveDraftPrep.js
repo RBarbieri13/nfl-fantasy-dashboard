@@ -970,11 +970,97 @@ function StacksCorrelation({ data }) {
 }
 
 function DepthCharts({ data }) {
+  const { data: dc, isLoading, isError, refetch } = useQuery({
+    queryKey: ['fp-depth-charts'],
+    queryFn: async () => {
+      const r = await fetch(`${BACKEND_URL}/api/draftprep/fantasypros-depth-charts`);
+      if (!r.ok) throw new Error('Failed to load depth charts');
+      return r.json();
+    }
+  });
+
+  const [q, setQ] = useState('');
+  const [team, setTeam] = useState('ALL');
+  const [pos, setPos] = useState('ALL');
+
+  const columns = dc?.columns || [];
+
+  // Heuristic to detect likely team and position columns
+  const teamCol = useMemo(() => columns.find(c => /team/i.test(c)) || null, [columns]);
+  const posCol = useMemo(() => columns.find(c => /pos/i.test(c)) || null, [columns]);
+
+  const teamOptions = useMemo(() => {
+    if (!dc?.rows || !teamCol) return [];
+    const s = new Set();
+    dc.rows.forEach(r => { if (r[teamCol]) s.add(r[teamCol]); });
+    return Array.from(s).sort();
+  }, [dc, teamCol]);
+
+  const posOptions = useMemo(() => {
+    if (!dc?.rows || !posCol) return [];
+    const s = new Set();
+    dc.rows.forEach(r => { if (r[posCol]) s.add(r[posCol]); });
+    return Array.from(s).sort();
+  }, [dc, posCol]);
+
+  const rows = useMemo(() => {
+    let r = dc?.rows || [];
+    const ql = q.trim().toLowerCase();
+    if (teamCol && team !== 'ALL') r = r.filter(row => String(row[teamCol] || '') === team);
+    if (posCol && pos !== 'ALL') r = r.filter(row => String(row[posCol] || '') === pos);
+    if (ql) {
+      r = r.filter(row => Object.values(row).some(v => String(v || '').toLowerCase().includes(ql)));
+    }
+    return r;
+  }, [dc, q, team, pos, teamCol, posCol]);
+
+  if (isLoading) return <div className="p-6 text-gray-600">Loading depth charts...</div>;
+  if (isError) return <div className="p-6 text-red-600">Failed to load depth charts</div>;
+
   return (
     <div className="p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Depth Charts</h2>
-      <div className="text-center py-12 text-gray-500">
-        NFL depth chart analysis with fantasy insights coming soon...
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-2xl font-bold text-gray-900">Depth Charts</h2>
+        <div className="flex items-center gap-2">
+          {teamCol && (
+            <select value={team} onChange={(e)=>setTeam(e.target.value)} className="border rounded px-2 py-1 text-sm">
+              <option value="ALL">All Teams</option>
+              {teamOptions.map((t) => (<option key={t} value={t}>{t}</option>))}
+            </select>
+          )}
+          {posCol && (
+            <select value={pos} onChange={(e)=>setPos(e.target.value)} className="border rounded px-2 py-1 text-sm">
+              <option value="ALL">All Positions</option>
+              {posOptions.map((p) => (<option key={p} value={p}>{p}</option>))}
+            </select>
+          )}
+          <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search..." className="border rounded px-2 py-1 text-sm" />
+          <button onClick={()=>refetch()} className="px-2 py-1 border rounded text-sm">Refresh</button>
+        </div>
+      </div>
+
+      <div className="overflow-auto">
+        <table className="min-w-[1000px] w-full text-sm">
+          <thead>
+            <tr className="text-left text-gray-600 border-b">
+              {columns.map((c)=> (
+                <th key={c} className="py-1 px-2">{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, idx) => (
+              <tr key={idx} className="border-b last:border-b-0">
+                {columns.map((c) => (
+                  <td key={c} className="py-1 px-2 whitespace-nowrap">{row[c]}</td>
+                ))}
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr><td colSpan={columns.length} className="py-3 text-center text-gray-500">No matching rows</td></tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
