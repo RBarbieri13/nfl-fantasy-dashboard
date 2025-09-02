@@ -325,7 +325,7 @@ async def get_platform_gaps():
 @app.get("/api/draftprep/risk-assessment")
 async def get_risk_assessment():
     """Get injury/suspension risk matrix"""
-    return RISK_ASSSESSMENT
+    return RISK_ASSESSMENT
 
 @app.get("/api/draftprep/stacks")
 async def get_stack_combinations():
