@@ -36,8 +36,9 @@ client = httpx.AsyncClient()
 
 # MongoDB setup
 MONGO_URL = os.environ.get('MONGO_URL')
+DB_NAME = os.environ.get('DB_NAME', 'fantasy_dashboard')
 mongo_client = AsyncIOMotorClient(MONGO_URL) if MONGO_URL else None
-mongo_db = mongo_client.get_default_database() if mongo_client else None
+mongo_db = mongo_client[DB_NAME] if mongo_client else None
 
 draftprep_col = mongo_db["draftprep"] if mongo_db else None
 
