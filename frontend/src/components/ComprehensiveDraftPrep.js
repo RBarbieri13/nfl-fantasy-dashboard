@@ -55,6 +55,10 @@ export function ComprehensiveDraftPrep() {
         return <DraftBoard data={allData} />;
       case "pick-plan":
         return <PickPlan data={allData} />;
+      case "expert-picks":
+        return <ExpertPicks data={allData} />;
+      case "position-strategy":
+        return <PositionStrategy data={allData} />;
       case "values-sleepers":
         return <ValuesSleepers data={allData} />;
       case "adp-gaps":
