@@ -22,7 +22,7 @@ function App() {
         <TopNav />
         <Routes>
           <Route path="/" element={<TimelineDashboard />} />
-          <Route path="/draft-prep" element={<DraftPrepDashboard />} />
+          <Route path="/draft-prep" element={<ComprehensiveDraftPrep />} />
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
