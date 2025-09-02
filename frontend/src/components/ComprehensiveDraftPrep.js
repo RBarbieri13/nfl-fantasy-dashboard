@@ -8,14 +8,27 @@ export function ComprehensiveDraftPrep() {
   const [activeTab, setActiveTab] = useState("league-hub");
 
   // Fetch all draft data
-  const { data: allData, isLoading } = useQuery({
-    queryKey: ["draftprep-all"],
+  const [league, setLeague] = useState(() => localStorage.getItem('league_key') || 'LOONGI');
+
+  const { data: leagues } = useQuery({
+    queryKey: ['leagues'],
     queryFn: async () => {
-      const res = await fetch(`${BACKEND_URL}/api/draftprep/all-data`);
+      const r = await fetch(`${BACKEND_URL}/api/draftprep/leagues`);
+      if (!r.ok) throw new Error('Failed to load leagues');
+      return r.json();
+    }
+  });
+
+  const { data: allData, isLoading } = useQuery({
+    queryKey: ["draftprep-all", league],
+    queryFn: async () => {
+      const res = await fetch(`${BACKEND_URL}/api/draftprep/all-data?league=${encodeURIComponent(league)}`);
       if (!res.ok) throw new Error("Failed to fetch draft data");
       return res.json();
     },
   });
+
+  useEffect(() => { localStorage.setItem('league_key', league); }, [league]);
 
   const tabs = [
     { key: "league-hub", label: "League Hub", icon: "🏈" },
