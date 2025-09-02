@@ -40,7 +40,7 @@ DB_NAME = os.environ.get('DB_NAME', 'fantasy_dashboard')
 mongo_client = AsyncIOMotorClient(MONGO_URL) if MONGO_URL else None
 mongo_db = mongo_client[DB_NAME] if mongo_client else None
 
-draftprep_col = mongo_db["draftprep"] if mongo_db else None
+draftprep_col = mongo_db["draftprep"] if mongo_client is not None else None
 
 async def make_msf_request(endpoint: str, params: dict = None) -> dict:
     """Make authenticated request to MySportsFeeds API"""
