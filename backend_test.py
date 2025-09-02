@@ -65,8 +65,8 @@ class DraftPrepAPITester:
                     self.log_test(test_name, False, f"Missing keys: {missing_keys}")
                     return None
             
-            # Check if data is not empty
-            if not data or (isinstance(data, dict) and not any(data.values())):
+            # Check if data is not empty (except for versions which can be empty)
+            if not data or (isinstance(data, dict) and not any(data.values()) and "versions" not in endpoint):
                 self.log_test(test_name, False, "Empty response data")
                 return None
                 
