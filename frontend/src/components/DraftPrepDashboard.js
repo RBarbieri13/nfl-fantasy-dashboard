@@ -202,10 +202,30 @@ export function DraftPrepDashboard() {
                   <div className="text-xs uppercase text-gray-500 mb-2">Scoring / Toggles</div>
                   {leagueLine("Scoring", meta.leagueConfig?.scoring || "PPR")}
                   {leagueLine("Superflex", meta.leagueConfig?.superflex ? "Yes" : "No")}
+                  <div className="mt-3 text-xs text-gray-500">Edit</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <select className="border rounded px-2 py-1 text-sm" value={meta.leagueConfig?.scoring || "PPR"} onChange={(e)=>patchMutation.mutate({ leagueConfig: { ...(meta.leagueConfig||{}), scoring: e.target.value }})}>
+                      <option value="PPR">PPR</option>
+                      <option value="Half-PPR">Half-PPR</option>
+                      <option value="Standard">Standard</option>
+                    </select>
+                    <label className="text-sm flex items-center gap-1"><input type="checkbox" checked={!!meta.leagueConfig?.superflex} onChange={(e)=>patchMutation.mutate({ leagueConfig: { ...(meta.leagueConfig||{}), superflex: e.target.checked }})} /> Superflex</label>
+                  </div>
                 </div>
                 <div className="rounded border p-3">
                   <div className="text-xs uppercase text-gray-500 mb-2">Starters</div>
                   {Object.entries(meta.leagueConfig?.lineup || {}).map(([k,v]) => leagueLine(k, v))}
+                  <div className="mt-2 grid grid-cols-2 gap-1">
+                    {Object.keys(meta.leagueConfig?.lineup||{}).map((slot)=> (
+                      <div key={slot} className="flex items-center justify-between text-sm gap-2">
+                        <span className="text-gray-600">{slot}</span>
+                        <input type="number" className="w-16 border rounded px-2 py-0.5 text-sm" value={meta.leagueConfig?.lineup?.[slot]||0} onChange={(e)=>{
+                          const val = Math.max(0, parseInt(e.target.value||"0",10));
+                          patchMutation.mutate({ leagueConfig: { ...(meta.leagueConfig||{}), lineup: { ...(meta.leagueConfig?.lineup||{}), [slot]: val } } });
+                        }} />
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <div className="rounded border p-3">
                   <div className="text-xs uppercase text-gray-500 mb-2">Remaining Picks</div>
