@@ -108,9 +108,14 @@ export function ComprehensiveDraftPrep() {
               <h1 className="text-3xl font-bold text-gray-900">
                 Fantasy Football Command Center
               </h1>
-              <p className="text-gray-600 mt-1">
-                12-Team Superflex PPR • Pick #3 • Don't beat me I'm disabled
-              </p>
+              <div className="flex items-center gap-2 mt-1">
+                <label className="text-sm text-gray-600">League:</label>
+                <select value={league} onChange={(e)=>setLeague(e.target.value)} className="border rounded px-2 py-1 text-sm">
+                  {(leagues?.leagues || ['LOONGI','LOEG']).map((lk)=> (
+                    <option key={lk} value={lk}>{lk}</option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="text-right">
               <div className="text-sm text-gray-500">Draft Status</div>
