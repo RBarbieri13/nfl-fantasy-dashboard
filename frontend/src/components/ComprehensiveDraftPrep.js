@@ -92,6 +92,8 @@ export function ComprehensiveDraftPrep() {
         return <FantasyProsRankings />;
       case "risk-matrix":
         return <RiskMatrix data={allData} />;
+      case "macro-strategy":
+        return <MacroStrategy league={allData?.league_key} />;
       case "draft-day":
         return <DraftDayMode data={allData} />;
       default:
