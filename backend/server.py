@@ -325,7 +325,7 @@ async def get_platform_gaps():
 @app.get("/api/draftprep/risk-assessment")
 async def get_risk_assessment():
     """Get injury/suspension risk matrix"""
-    return RISK_ASSESSMENT
+    return RISK_ASSSESSMENT
 
 @app.get("/api/draftprep/stacks")
 async def get_stack_combinations():
@@ -375,6 +375,38 @@ async def get_all_draft_data():
         "position_strategy": POSITION_STRATEGY,
         "news": NEWS_ALERTS
     }
+
+# --------- External Rankings: FantasyPros CSV (from provided public URL) ---------
+from functools import lru_cache
+import io
+import csv
+
+FP_DEFAULT_URL = os.getenv(
+    "FP_OP_RANKINGS_URL",
+    "https://customer-assets.emergentagent.com/job_gridiron-prep/artifacts/03sgpb3y_FantasyPros_2025_Draft_OP_Rankings%20%281%29.csv",
+)
+
+@lru_cache(maxsize=1)
+def _parse_fp_csv_cached(csv_text: str):
+    f = io.StringIO(csv_text)
+    reader = csv.DictReader(f)
+    rows = [row for row in reader]
+    columns = reader.fieldnames or []
+    return {"columns": columns, "rows": rows, "count": len(rows)}
+
+@app.get("/api/draftprep/fantasypros-rankings")
+async def get_fantasypros_rankings(url: Optional[str] = Query(None, description="Optional CSV URL override")):
+    target_url = url or FP_DEFAULT_URL
+    try:
+        r = await client.get(target_url, timeout=30.0)
+        r.raise_for_status()
+        csv_text = r.text
+        parsed = _parse_fp_csv_cached(csv_text)
+        return {"source": target_url, **parsed}
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"Failed to fetch CSV: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to parse CSV: {str(e)}")
 
 # ---------------------- Helpers ----------------------
 

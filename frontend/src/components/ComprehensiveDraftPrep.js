@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -30,6 +30,7 @@ export function ComprehensiveDraftPrep() {
     { key: "stacks", label: "Stacks & Correlation", icon: "🔗" },
     { key: "depth-charts", label: "Depth Charts", icon: "📊" },
     { key: "platform-gaps", label: "Platform ADP Gaps", icon: "💰" },
+    { key: "fantasypros", label: "FantasyPros Rankings", icon: "🧮" },
     { key: "risk-matrix", label: "Risk Matrix", icon: "🚨" },
     { key: "draft-day", label: "Draft Day Mode", icon: "⚡" }
   ];
@@ -73,6 +74,8 @@ export function ComprehensiveDraftPrep() {
         return <DepthCharts data={allData} />;
       case "platform-gaps":
         return <PlatformGaps data={allData} />;
+      case "fantasypros":
+        return <FantasyProsRankings />;
       case "risk-matrix":
         return <RiskMatrix data={allData} />;
       case "draft-day":
@@ -480,7 +483,254 @@ function ADPGaps({ data }) {
   );
 }
 
-// Placeholder components for other tabs
+// Expert Picks - Dense list + search + ADP/Risk chips
+function ExpertPicks({ data }) {
+  const expert = data.expert_picks;
+  const gaps = data.platform_gaps;
+  const risk = data.risk_assessment;
+
+  const [view, setView] = useState(() => localStorage.getItem("xp_view") || "erickson");
+  const [position, setPosition] = useState(() => localStorage.getItem("xp_pos") || "ALL");
+  const [query, setQuery] = useState(() => localStorage.getItem("xp_q") || "");
+
+  useEffect(() => { localStorage.setItem("xp_view", view); }, [view]);
+  useEffect(() => { localStorage.setItem("xp_pos", position); }, [position]);
+  useEffect(() => { localStorage.setItem("xp_q", query); }, [query]);
+
+  const ericksonData = useMemo(() => {
+    const out = [];
+    const mapPos = {
+      quarterbacks: "QB",
+      running_backs: "RB",
+      wide_receivers: "WR",
+      tight_ends: "TE",
+    };
+    Object.entries(expert.erickson_must_haves).forEach(([k, arr]) => {
+      if (!Array.isArray(arr)) return;
+      const pos = mapPos[k] || "";
+      arr.forEach((p) => out.push({ ...p, pos }));
+    });
+    return out;
+  }, [expert]);
+
+  const fitzSleepers = useMemo(() => {
+    const res = [];
+    Object.entries(expert.fitz_analysis.sleepers).forEach(([pos, list]) => {
+      list.forEach((name) => res.push({ player: name, pos }));
+    });
+    return res;
+  }, [expert]);
+
+  const fitzBusts = useMemo(() => {
+    const res = [];
+    Object.entries(expert.fitz_analysis.busts).forEach(([pos, list]) => {
+      list.forEach((name) => res.push({ player: name, pos }));
+    });
+    return res;
+  }, [expert]);
+
+  function findAdpChip(player) {
+    const sources = [
+      ...(gaps.espn_values || []).map((x) => ({ ...x, src: "ESPN", gap: x.gap })),
+      ...(gaps.yahoo_values || []).map((x) => ({ ...x, src: "Yahoo", gap: x.gap })),
+      ...(gaps.sleeper_values || []).map((x) => ({ ...x, src: "Sleeper", gap: x.gap })),
+    ];
+    const match = sources.find((s) => (s.player || "").toLowerCase() === player.toLowerCase());
+    if (!match || match.gap === undefined) return null;
+    const sign = match.gap > 0 ? "+" : "";
+    return { text: `Δ ${sign}${match.gap} ${match.src}`, positive: match.gap > 0 };
+  }
+
+  function findRiskChip(player) {
+    const hi = (risk.high_risk_avoid || []).find((r) => r.player.toLowerCase() === player.toLowerCase());
+    if (hi) return { text: hi.risk_level || "High", level: "high" };
+    const mid = (risk.medium_risk || []).find((r) => r.player.toLowerCase() === player.toLowerCase());
+    if (mid) return { text: mid.risk_level || "Medium", level: "medium" };
+    return null;
+  }
+
+  const rows = useMemo(() => {
+    let base = [];
+    if (view === "erickson") base = ericksonData;
+    else if (view === "sleepers") base = fitzSleepers;
+    else if (view === "busts") base = fitzBusts;
+    else if (view === "consensus_targets") base = (expert.expert_consensus.agreed_targets || []).map((x) => ({ ...x, pos: "" }));
+    else if (view === "consensus_fades") base = (expert.expert_consensus.agreed_fades || []).map((x) => ({ ...x, pos: "" }));
+
+    const filtered = base.filter((r) => {
+      const passPos = position === "ALL" || (r.pos || "").toUpperCase() === position.toUpperCase();
+      const q = query.trim().toLowerCase();
+      const passQ = !q || (r.player || "").toLowerCase().includes(q) || (r.rationale || "").toLowerCase().includes(q) || (r.upside || "").toLowerCase().includes(q);
+      return passPos && passQ;
+    });
+    return filtered;
+  }, [view, position, query, ericksonData, fitzSleepers, fitzBusts, expert]);
+
+  return (
+    <div className="p-4">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <select className="border rounded px-2 py-1 text-sm" value={view} onChange={(e) => setView(e.target.value)}>
+          <option value="erickson">Erickson Must Haves</option>
+          <option value="sleepers">Fitz Sleepers</option>
+          <option value="busts">Fitz Busts</option>
+          <option value="consensus_targets">Consensus Targets</option>
+          <option value="consensus_fades">Consensus Fades</option>
+        </select>
+        <select className="border rounded px-2 py-1 text-sm" value={position} onChange={(e) => setPosition(e.target.value)}>
+          <option value="ALL">All</option>
+          <option value="QB">QB</option>
+          <option value="RB">RB</option>
+          <option value="WR">WR</option>
+          <option value="TE">TE</option>
+        </select>
+        <input className="border rounded px-2 py-1 text-sm w-64" placeholder="Search players, rationale..." value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="min-w-[960px] w-full text-sm">
+          <thead>
+            <tr className="text-left text-gray-600 border-b">
+              <th className="py-1 px-2">Player</th>
+              <th className="py-1 px-2">Pos</th>
+              <th className="py-1 px-2">Team</th>
+              <th className="py-1 px-2">Target</th>
+              <th className="py-1 px-2">Upside</th>
+              <th className="py-1 px-2">Rationale</th>
+              <th className="py-1 px-2">Chips</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, idx) => {
+              const adp = r.player ? findAdpChip(r.player) : null;
+              const riskChip = r.player ? findRiskChip(r.player) : null;
+              return (
+                <tr key={idx} className="border-b last:border-b-0 align-top">
+                  <td className="py-1 px-2 font-medium">{r.player}</td>
+                  <td className="py-1 px-2">{r.pos || ""}</td>
+                  <td className="py-1 px-2">{r.team || ""}</td>
+                  <td className="py-1 px-2 whitespace-nowrap">{r.target_round || ""}</td>
+                  <td className="py-1 px-2">{r.upside || (view === 'busts' ? 'Bust risk' : view === 'sleepers' ? 'Sleeper' : '')}</td>
+                  <td className="py-1 px-2 text-gray-700">{r.rationale || expert.expert_consensus?.rationale || ""}</td>
+                  <td className="py-1 px-2">
+                    <div className="flex flex-wrap gap-1">
+                      {adp && (
+                        <span className={`px-2 py-0.5 rounded text-xs ${adp.positive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{adp.text}</span>
+                      )}
+                      {riskChip && (
+                        <span className={`px-2 py-0.5 rounded text-xs ${riskChip.level === 'high' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>{riskChip.text}</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr><td colSpan={7} className="py-4 text-center text-gray-500">No matches</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// Position Strategy - dense tables per position
+function PositionStrategy({ data }) {
+  const ps = data.position_strategy;
+
+  const sections = [
+    { key: 'quarterback', label: 'Quarterback' },
+    { key: 'running_back', label: 'Running Back' },
+    { key: 'wide_receiver', label: 'Wide Receiver' },
+    { key: 'tight_end', label: 'Tight End' },
+  ];
+
+  return (
+    <div className="p-4">
+      <div className="space-y-6">
+        {sections.map((sec) => {
+          const block = ps[sec.key];
+          if (!block) return null;
+          // Build tier rows
+          const tierRows = [];
+          if (block.tiers) {
+            Object.entries(block.tiers).forEach(([tierKey, obj]) => {
+              tierRows.push({ tier: tierKey.replace(/_/g, ' '), players: (obj.players || []).join(', '), analysis: obj.analysis || '' });
+            });
+          }
+
+          return (
+            <div key={sec.key} className="border rounded-lg">
+              <div className="px-3 py-2 border-b font-semibold">{sec.label}</div>
+              <div className="p-3 grid md:grid-cols-4 gap-3">
+                <div className="md:col-span-3 overflow-x-auto">
+                  <table className="min-w-[800px] w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-gray-600 border-b">
+                        <th className="py-1 px-2">Tier</th>
+                        <th className="py-1 px-2">Players</th>
+                        <th className="py-1 px-2">Analysis</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tierRows.map((row, idx) => (
+                        <tr key={idx} className="border-b last:border-b-0 align-top">
+                          <td className="py-1 px-2 whitespace-nowrap font-medium">{row.tier}</td>
+                          <td className="py-1 px-2">{row.players}</td>
+                          <td className="py-1 px-2 text-gray-700">{row.analysis}</td>
+                        </tr>
+                      ))}
+                      {tierRows.length === 0 && (
+                        <tr><td colSpan={3} className="py-2 text-gray-500">No tiers available</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="md:col-span-1">
+                  <div className="bg-gray-50 border rounded p-2 mb-2">
+                    <div className="text-xs uppercase text-gray-500 mb-1">Overview</div>
+                    <div className="text-sm text-gray-700">{block.overview}</div>
+                  </div>
+                  {block.when_to_draft && (
+                    <div className="bg-blue-50 border border-blue-200 rounded p-2 mb-2">
+                      <div className="text-xs uppercase text-blue-700 mb-1">When to Draft</div>
+                      <ul className="list-disc ml-4 text-sm text-blue-800 space-y-1">
+                        {Object.entries(block.when_to_draft).map(([k,v]) => (
+                          <li key={k}><span className="font-medium mr-1">{k.replace(/_/g,' ')}:</span>{v}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {block.draft_approaches && (
+                    <div className="bg-green-50 border border-green-200 rounded p-2">
+                      <div className="text-xs uppercase text-green-700 mb-1">Draft Approaches</div>
+                      <ul className="list-disc ml-4 text-sm text-green-800 space-y-1">
+                        {Object.entries(block.draft_approaches).map(([k,v]) => (
+                          <li key={k}><span className="font-medium mr-1">{k.replace(/_/g,' ')}:</span>{v}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {block.key_insights && (
+                <div className="px-3 pb-3">
+                  <div className="text-xs uppercase text-gray-500 mb-1">Key Insights</div>
+                  <div className="grid md:grid-cols-2 gap-2">
+                    {block.key_insights.map((ins, idx) => (
+                      <div key={idx} className="text-sm bg-gray-50 border rounded px-2 py-1">{ins}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function PlayersToAvoid({ data }) {
   const riskData = data.risk_assessment;
   return (
@@ -738,6 +988,91 @@ function DraftDayMode({ data }) {
       <h2 className="text-2xl font-bold text-gray-900 mb-6">Draft Day Mode</h2>
       <div className="text-center py-12 text-gray-500">
         Live draft day tools and analytics coming soon...
+      </div>
+    </div>
+  );
+}
+
+// FantasyPros Rankings Tab - parses via backend endpoint
+function FantasyProsRankings() {
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["fp-rankings"],
+    queryFn: async () => {
+      const res = await fetch(`${BACKEND_URL}/api/draftprep/fantasypros-rankings`);
+      if (!res.ok) throw new Error("Failed to load rankings");
+      return res.json();
+    },
+  });
+
+  const [sort, setSort] = useState({ key: null, dir: 'asc' });
+  const [q, setQ] = useState("");
+
+  const columns = data?.columns || [];
+  const rows = useMemo(() => {
+    let r = data?.rows || [];
+    const ql = q.trim().toLowerCase();
+    if (ql) {
+      r = r.filter((row) => Object.values(row).some((v) => String(v || '').toLowerCase().includes(ql)));
+    }
+    if (sort.key) {
+      const key = sort.key;
+      const dir = sort.dir === 'asc' ? 1 : -1;
+      r = [...r].sort((a,b) => {
+        const av = a[key] ?? '';
+        const bv = b[key] ?? '';
+        const an = Number(av);
+        const bn = Number(bv);
+        const numSort = !Number.isNaN(an) && !Number.isNaN(bn);
+        if (numSort) return (an - bn) * dir;
+        return String(av).localeCompare(String(bv)) * dir;
+      });
+    }
+    return r;
+  }, [data, sort, q]);
+
+  const toggleSort = (key) => {
+    setSort((s) => {
+      if (s.key !== key) return { key, dir: 'asc' };
+      return { key, dir: s.dir === 'asc' ? 'desc' : 'asc' };
+    });
+  };
+
+  if (isLoading) return <div className="p-6 text-gray-600">Loading rankings...</div>;
+  if (isError) return <div className="p-6 text-red-600">Failed to load rankings</div>;
+
+  return (
+    <div className="p-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-sm text-gray-600">Source: FantasyPros CSV • Rows: {data?.count || 0}</div>
+        <div className="flex items-center gap-2">
+          <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search..." className="border rounded px-2 py-1 text-sm" />
+          <button onClick={() => refetch()} className="px-2 py-1 border rounded text-sm">Refresh</button>
+        </div>
+      </div>
+      <div className="overflow-auto">
+        <table className="min-w-[1000px] w-full text-sm">
+          <thead>
+            <tr className="text-left text-gray-600 border-b">
+              {columns.map((c) => (
+                <th key={c} className="py-1 px-2 cursor-pointer select-none" onClick={() => toggleSort(c)}>
+                  <div className="flex items-center gap-1">
+                    <span>{c}</span>
+                    {sort.key === c && <span className="text-xs">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, idx) => (
+              <tr key={idx} className="border-b last:border-b-0">
+                {columns.map((c) => (
+                  <td key={c} className="py-1 px-2 whitespace-nowrap">{row[c]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
