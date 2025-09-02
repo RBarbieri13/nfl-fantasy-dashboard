@@ -637,6 +637,7 @@ function ExpertPicks({ data }) {
 // Position Strategy - dense tables per position
 function PositionStrategy({ data }) {
   const ps = data.position_strategy;
+  const [open, setOpen] = useState({}); // key: `${posKey}::${tierKey}` => boolean
 
   const sections = [
     { key: 'quarterback', label: 'Quarterback' },
@@ -645,17 +646,19 @@ function PositionStrategy({ data }) {
     { key: 'tight_end', label: 'Tight End' },
   ];
 
+  const toggle = (id) => setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
+
   return (
     <div className="p-4">
       <div className="space-y-6">
         {sections.map((sec) => {
           const block = ps[sec.key];
           if (!block) return null;
-          // Build tier rows
+
           const tierRows = [];
           if (block.tiers) {
             Object.entries(block.tiers).forEach(([tierKey, obj]) => {
-              tierRows.push({ tier: tierKey.replace(/_/g, ' '), players: (obj.players || []).join(', '), analysis: obj.analysis || '' });
+              tierRows.push({ id: `${sec.key}::${tierKey}`, rawTier: tierKey, tier: tierKey.replace(/_/g, ' '), players: (obj.players || []).join(', '), analysis: obj.analysis || '' });
             });
           }
 
@@ -669,16 +672,30 @@ function PositionStrategy({ data }) {
                       <tr className="text-left text-gray-600 border-b">
                         <th className="py-1 px-2">Tier</th>
                         <th className="py-1 px-2">Players</th>
-                        <th className="py-1 px-2">Analysis</th>
+                        <th className="py-1 px-2 w-24">Details</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {tierRows.map((row, idx) => (
-                        <tr key={idx} className="border-b last:border-b-0 align-top">
-                          <td className="py-1 px-2 whitespace-nowrap font-medium">{row.tier}</td>
-                          <td className="py-1 px-2">{row.players}</td>
-                          <td className="py-1 px-2 text-gray-700">{row.analysis}</td>
-                        </tr>
+                      {tierRows.map((row) => (
+                        <React.Fragment key={row.id}>
+                          <tr className="border-b last:border-b-0">
+                            <td className="py-1 px-2 whitespace-nowrap font-medium">{row.tier}</td>
+                            <td className="py-1 px-2">{row.players}</td>
+                            <td className="py-1 px-2">
+                              <button className="text-blue-600 hover:underline text-xs" onClick={() => toggle(row.id)}>
+                                {open[row.id] ? 'Hide' : 'Show'}
+                              </button>
+                            </td>
+                          </tr>
+                          {open[row.id] && (
+                            <tr className="border-b last:border-b-0 bg-gray-50">
+                              <td colSpan={3} className="py-2 px-2 text-gray-700">
+                                <div className="text-xs uppercase text-gray-500 mb-1">Analysis</div>
+                                <div className="text-sm">{row.analysis || 'No analysis available.'}</div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       ))}
                       {tierRows.length === 0 && (
                         <tr><td colSpan={3} className="py-2 text-gray-500">No tiers available</td></tr>
