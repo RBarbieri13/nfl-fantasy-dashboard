@@ -358,26 +358,48 @@ async def ingest_run(season: int = Body(...), week: int = Body(...)):
 
 @app.post("/api/ingest/bootstrap")
 async def ingest_bootstrap():
+    """Kick off a background bootstrap job and return immediately with run_id."""
+    db = await get_db()
+    run_id = str(uuid4())
+    doc = {
+        "runId": run_id,
+        "type": "bootstrap",
+        "createdAt": datetime.utcnow().isoformat(),
+        "status": "running",
+        "progress": {"totalWeeks": 19, "completed": 0},
+        "count": 0,
+    }
+    await db.ingest_runs.insert_one(doc)
+    asyncio.create_task(_bootstrap_worker(run_id))
+    return {"status": "started", "run_id": run_id}
+
+async def _bootstrap_worker(run_id: str):
     db = await get_db()
     total = 0
-    for wk in range(1, 19):
-        rows = await scrape_leaders_playwright(2024, wk)
+    completed = 0
+    try:
+        for wk in range(1, 19):
+            rows = await scrape_leaders_playwright(2024, wk)
+            total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
+            snaps = await scrape_snap_counts_playwright(2024, wk)
+            total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
+            dk = await scrape_optimizer_dk_playwright(2024, wk)
+            total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
+            total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
+            completed += 1
+            await db.ingest_runs.update_one({"runId": run_id}, {"$set": {"progress.completed": completed, "count": total}})
+        rows = await scrape_leaders_playwright(2025, 1)
         total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
-        snaps = await scrape_snap_counts_playwright(2024, wk)
+        snaps = await scrape_snap_counts_playwright(2025, 1)
         total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
-        dk = await scrape_optimizer_dk_playwright(2024, wk)
+        dk = await scrape_optimizer_dk_playwright(2025, 1)
         total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
         total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
-    rows = await scrape_leaders_playwright(2025, 1)
-    total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
-    snaps = await scrape_snap_counts_playwright(2025, 1)
-    total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
-    dk = await scrape_optimizer_dk_playwright(2025, 1)
-    total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
-    total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
-    run = {"type": "bootstrap", "createdAt": datetime.utcnow().isoformat(), "count": total, "status": "ok"}
-    await db.ingest_runs.insert_one(run)
-    return {"status": "ok", "inserted_or_updated": total}
+        completed += 1
+        await db.ingest_runs.update_one({"runId": run_id}, {"$set": {"progress.completed": completed, "count": total}})
+        await db.ingest_runs.update_one({"runId": run_id}, {"$set": {"status": "ok", "finishedAt": datetime.utcnow().isoformat()}})
+    except Exception as e:
+        await db.ingest_runs.update_one({"runId": run_id}, {"$set": {"status": "error", "error": str(e), "finishedAt": datetime.utcnow().isoformat(), "count": total, "progress.completed": completed}})
 
 @app.get("/api/ingest/status")
 async def ingest_status(limit: int = 10):
