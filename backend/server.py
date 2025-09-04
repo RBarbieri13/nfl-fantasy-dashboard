@@ -410,7 +410,12 @@ async def data_aggregate(season: Optional[str] = Query(None), week: Optional[str
         if max_snaps is not None: q["Snaps"]["$lte"] = float(max_snaps)
     skip = (page - 1) * limit
     cur = db.box_scores.find(q).skip(skip).limit(limit)
-    rows = [r async for r in cur]
+    rows = []
+    async for r in cur:
+        # Convert ObjectId to string for JSON serialization
+        if "_id" in r:
+            r["_id"] = str(r["_id"])
+        rows.append(r)
     # Enrich with DFS price/projection if present
     for r in rows:
         key = {"Season": r.get("Season"), "Week": r.get("Week"), "Player": r.get("Player"), "TEAM": r.get("TEAM")}
