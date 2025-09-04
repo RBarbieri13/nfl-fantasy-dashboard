@@ -332,16 +332,27 @@ export function DataTableDashboard() {
         </div>
 
         {/* Table */}
-        <div className="overflow-auto border rounded-md bg-white">
-          <table className="min-w-full text-sm">
-            <thead className="sticky top-0 bg-gray-100 z-10">
+        <div className="overflow-auto rounded-md bg-white">
+          <table className="min-w-full text-sm border-separate" style={{ borderSpacing: 0 }}>
+            <thead className="sticky top-0 bg-white z-10">
               <tr>
                 {COLUMN_DEFS.map(col => (
-                  <th key={col.key} onClick={() => onHeaderClick(col.key)} className={`px-2 py-2 text-left whitespace-nowrap cursor-pointer ${col.width || ""}`}>
+                  <th
+                    key={col.key}
+                    onClick={() => onHeaderClick(col.key)}
+                    className={`px-3 py-2 whitespace-nowrap cursor-pointer font-semibold text-gray-700 ${col.width || ""}`}
+                    style={{
+                      position: 'sticky',
+                      top: 0,
+                      background: 'white',
+                      borderBottom: '1px solid #E5E7EB',
+                      textAlign: col.align || 'left'
+                    }}
+                  >
                     <div className="flex items-center gap-1">
                       <span>{col.label}</span>
                       {sort.key === col.key && (
-                        <span className="text-xs text-gray-500">{sort.dir === "asc" ? "▲" : "▼"}</span>
+                        <span className="text-xs text-gray-400">{sort.dir === "asc" ? "▲" : "▼"}</span>
                       )}
                     </div>
                   </th>
@@ -351,15 +362,25 @@ export function DataTableDashboard() {
             <tbody>
               {sorted.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-center text-gray-500" colSpan={COLUMN_DEFS.length}>
+                  <td className="px-2 py-6 text-center text-gray-500" colSpan={COLUMN_DEFS.length}>
                     {mode === "database" ? "No data from DB for these filters yet" : "Upload a CSV/JSON export to view data"}
                   </td>
                 </tr>
               ) : (
                 sorted.map((r, i) => (
-                  <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                  <tr key={i}>
                     {COLUMN_DEFS.map(c => (
-                      <td key={c.key} className={`px-2 py-1 whitespace-nowrap ${c.width || ""}`}>
+                      <td
+                        key={c.key}
+                        className={`px-3 py-2 whitespace-nowrap ${c.width || ""}`}
+                        style={{
+                          borderBottom: '1px solid #E5E7EB',
+                          borderRight: '1px solid #F1F5F9',
+                          textAlign: c.align || 'left',
+                          color: '#111827',
+                          background: i % 2 === 0 ? '#FFFFFF' : '#F9FAFB'
+                        }}
+                      >
                         {typeof r[c.key] === "number" ? nf(r[c.key]) : (r[c.key] ?? "")}
                       </td>
                     ))}
