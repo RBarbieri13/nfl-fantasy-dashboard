@@ -285,7 +285,7 @@ async def get_aggregate_data(
                 query_filter["Snaps"] = {"$lte": max_snaps}
         
         # Get data from database
-        collection = db["player_stats"]
+        collection = db["box_scores"]
         
         # Get total count
         total_count = await collection.count_documents(query_filter)
