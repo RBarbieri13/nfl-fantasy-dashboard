@@ -169,9 +169,9 @@
 ##       -comment: "✅ VERIFIED: Comprehensive draft_data.py contains detailed fantasy football data. League settings (12-Team Superflex PPR), 2 your keepers + 11 league teams, round-by-round strategy for 6 rounds, tiered values (4 tier-1, 3 tier-2 players), platform ADP gaps across ESPN/Yahoo/Sleeper, risk assessment matrix, stack combinations, opponent analysis, NFL depth charts, and news alerts all properly structured."
 ##   - task: "Comprehensive Draft Prep API Endpoints"
 ##     implemented: true
-##     working: true
+##     working: false
 ##     file: "/app/backend/server.py"
-##     stuck_count: 0
+##     stuck_count: 1
 ##     priority: "high"
 ##     needs_retesting: false
 ##     status_history:
@@ -181,6 +181,20 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "✅ VERIFIED: All 10 new Draft Prep endpoints working perfectly. GET /api/draftprep/league-settings returns league config + keepers + remaining picks. /strategy provides round-by-round + positional strategy. /values-sleepers has 3 tiers of targets. /platform-gaps shows ADP arbitrage across platforms. /risk-assessment has high/medium risk players. /stacks provides correlation data. /opponents analyzes team tendencies. /depth-charts covers NFL positions. /news has market alerts. /all-data combines everything. All endpoints return structured, detailed fantasy football data with proper JSON formatting."
+##       -working: false
+##       -agent: "testing"
+##       -comment: "❌ CRITICAL ISSUE: All Draft Prep endpoints now returning HTTP 404 'Not Found'. Routes /api/draftprep/league-settings, /strategy, /values-sleepers, /platform-gaps, /risk-assessment, /stacks, /opponents, /depth-charts, /news, /all-data are not accessible. This appears to be a regression - endpoints were working in previous tests but are now missing from the server routing. Main agent needs to verify route definitions and re-implement if necessary."
+##   - task: "Bootstrap Full Data Ingestion Process"
+##     implemented: true
+##     working: true
+##     file: "/app/backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: false
+##     status_history:
+##       -working: true
+##       -agent: "testing"
+##       -comment: "🚀 BOOTSTRAP TEST SUCCESSFUL: Comprehensive 8-minute monitoring test completed as requested. 1) POST /api/ingest/bootstrap returns immediate {status:'started', run_id} response ✅ 2) GET /api/ingest/status polling every 20s shows progress: 7/19 weeks completed, 728 records processed ✅ 3) API remains fully responsive during background job (183-374ms response times) ✅ 4) Background worker processes ~104 records per week consistently ✅ 5) Estimated total completion time: 14 minutes. Bootstrap infrastructure working perfectly with proper async background processing, progress tracking, and API responsiveness maintained throughout the operation."
 
 ## frontend:
 ##   - task: "Clickable player links open Player Quick Card modal"
