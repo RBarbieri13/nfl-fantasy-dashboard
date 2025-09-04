@@ -206,9 +206,12 @@ async def scrape_snap_counts_playwright(season: int, week: int) -> List[Dict]:
     return rows
 
 async def scrape_optimizer_dk_playwright(season: int, week: int, slate: Optional[str] = None) -> Dict[str, List[Dict]]:
-    """Clicks CSV and parses download; returns dict with prices and projections."""
+    """Clicks CSV and parses download; chooses the slate with the most games; returns dict with prices, projections.
+    We store slate_name for traceability.
+    """
     prices: List[Dict] = []
     projections: List[Dict] = []
+    selected_slate_name = None
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         ctx = await browser.new_context(accept_downloads=True)
@@ -216,23 +219,51 @@ async def scrape_optimizer_dk_playwright(season: int, week: int, slate: Optional
         await page.goto(OPTIMIZER_URL, wait_until="domcontentloaded")
         try:
             await page.get_by_text("DraftKings", exact=True).click(timeout=10000)
-            # Season/Week selectors vary by slate; attempt basic switchers
-            # If slate specified, try selecting it by text
-            if slate:
-                await page.get_by_text(slate).click(timeout=5000)
         except Exception:
             pass
+
+        # Try to select the slate with the largest number of games
+        try:
+            # Heuristic: open slate dropdown and pick the option containing "Games" with the highest number
+            options = page.locator("text=/\\d+ Games/")
+            count = await options.count()
+            best_i = -1
+            best_games = -1
+            for i in range(count):
+                txt = await options.nth(i).inner_text()
+                # Parse number
+                import re
+                m = re.search(r"(\d+)\s+Games", txt)
+                if m:
+                    g = int(m.group(1))
+                    if g > best_games:
+                        best_games = g
+                        best_i = i
+            if best_i >= 0:
+                selected_slate_name = await options.nth(best_i).inner_text()
+                await options.nth(best_i).click(timeout=8000)
+                await page.wait_for_timeout(800)
+        except Exception:
+            pass
+
+        # If slate provided explicitly, prefer it
+        if slate and not selected_slate_name:
+            try:
+                await page.get_by_text(slate).click(timeout=8000)
+                selected_slate_name = slate
+            except Exception:
+                pass
+
         # Click CSV export
         try:
             with page.expect_download() as dl_info:
                 await page.get_by_role("button", name="CSV").click(timeout=15000)
             download = await dl_info.value
             path = await download.path()
-            # Read file content
             if path:
                 with open(path, "r", encoding="utf-8", errors="ignore") as f:
                     text = f.read()
-                prices, projections = parse_optimizer_csv(text, season, week)
+                prices, projections = parse_optimizer_csv(text, season, week, selected_slate_name)
         except Exception:
             # If no CSV available, return empty
             pass
@@ -305,7 +336,7 @@ def parse_snap_counts_table_sync(html: str, season: int, week: int) -> List[Dict
     return out
 
 
-def parse_optimizer_csv(text: str, season: int, week: int) -> (List[Dict], List[Dict]):
+def parse_optimizer_csv(text: str, season: int, week: int, slate_name: Optional[str]) -> (List[Dict], List[Dict]):
     prices: List[Dict] = []
     projections: List[Dict] = []
     reader = csv.DictReader(io.StringIO(text))
@@ -315,7 +346,7 @@ def parse_optimizer_csv(text: str, season: int, week: int) -> (List[Dict], List[
         pos = row.get("POS") or row.get("Pos")
         salary = try_float(row.get("$") or row.get("Salary") or row.get("DK Salary") or row.get("SALARY"))
         proj = try_float(row.get("PROJ") or row.get("Projection") or row.get("DK Proj") or row.get("POINTS"))
-        base = {"_id": str(uuid4()), "Season": str(season), "Week": str(week), "Player": player, "TEAM": team, "Pos": pos}
+        base = {"_id": str(uuid4()), "Season": str(season), "Week": str(week), "Player": player, "TEAM": team, "Pos": pos, "slate_name": slate_name}
         if salary is not None:
             prices.append({**base, "DKSalary": salary})
         if proj is not None:
@@ -331,7 +362,6 @@ async def upsert_many(collection, docs: List[Dict], keys: List[str]):
         filt = {k: d.get(k) for k in keys}
         d.setdefault("createdAt", datetime.utcnow().isoformat())
         d["updatedAt"] = datetime.utcnow().isoformat()
-        # Exclude _id from update to avoid immutable field error
         update_doc = {k: v for k, v in d.items() if k != "_id"}
         await collection.update_one(filt, {"$set": update_doc}, upsert=True)
         count += 1
@@ -348,7 +378,7 @@ async def ingest_run(season: int = Body(...), week: int = Body(...)):
     # Snap counts
     snaps = await scrape_snap_counts_playwright(season, week)
     total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
-    # DFS optimizer (default slate or first available via CSV)
+    # DFS optimizer (largest slate)
     dk = await scrape_optimizer_dk_playwright(season, week)
     total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
     total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
@@ -407,7 +437,6 @@ async def ingest_status(limit: int = 10):
     cur = db.ingest_runs.find({}).sort("createdAt", -1).limit(limit)
     runs = []
     async for r in cur:
-        # Convert ObjectId to string for JSON serialization
         if "_id" in r:
             r["_id"] = str(r["_id"])
         runs.append(r)
@@ -434,19 +463,19 @@ async def data_aggregate(season: Optional[str] = Query(None), week: Optional[str
     cur = db.box_scores.find(q).skip(skip).limit(limit)
     rows = []
     async for r in cur:
-        # Convert ObjectId to string for JSON serialization
         if "_id" in r:
             r["_id"] = str(r["_id"])
-        rows.append(r)
-    # Enrich with DFS price/projection if present
-    for r in rows:
+        # Enrich with DFS price/projection if present
         key = {"Season": r.get("Season"), "Week": r.get("Week"), "Player": r.get("Player"), "TEAM": r.get("TEAM")}
         price = await db.dfs_prices.find_one(key)
         proj = await db.dfs_projections.find_one(key)
         if price:
             r["DKSalary"] = price.get("DKSalary")
+            r["slate_name"] = price.get("slate_name") or r.get("slate_name")
         if proj:
             r["DKProj"] = proj.get("DKProj")
+            r["slate_name"] = proj.get("slate_name") or r.get("slate_name")
+        rows.append(r)
     return {"items": rows, "count": len(rows)}
 
 # ---------------------- Scheduler ----------------------

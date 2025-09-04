@@ -1,6 +1,8 @@
 import React, { useMemo, useState, useEffect } from "react";
 import Papa from "papaparse";
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
 // Simple number formatter
 const nf = (v) => (v === null || v === undefined || v === "" ? "" : Number(v).toLocaleString());
 
@@ -32,9 +34,11 @@ const COLUMN_DEFS = [
   // DFS
   { key: "DKSalary", label: "DK Salary" },
   { key: "DKProj", label: "DK Proj" },
+  { key: "slate_name", label: "Slate" },
 ];
 
 const LOCAL_KEY = "ff-data-table-v1";
+const LOCAL_MODE_KEY = "ff-data-source-mode";
 
 export function DataTableDashboard() {
   const [rawRows, setRawRows] = useState([]);
@@ -49,6 +53,9 @@ export function DataTableDashboard() {
     maxSnaps: 100,
   });
   const [sort, setSort] = useState({ key: "FPTS", dir: "desc" });
+  const [mode, setMode] = useState(() => localStorage.getItem(LOCAL_MODE_KEY) || "upload");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   // Load from localStorage
   useEffect(() => {
@@ -61,10 +68,15 @@ export function DataTableDashboard() {
     }
   }, []);
 
-  // Persist to localStorage
+  // Persist mode
   useEffect(() => {
-    if (rawRows.length) localStorage.setItem(LOCAL_KEY, JSON.stringify(rawRows));
-  }, [rawRows]);
+    localStorage.setItem(LOCAL_MODE_KEY, mode);
+  }, [mode]);
+
+  // Persist data
+  useEffect(() => {
+    if (mode === "upload" && rawRows.length) localStorage.setItem(LOCAL_KEY, JSON.stringify(rawRows));
+  }, [rawRows, mode]);
 
   const seasons = useMemo(() => Array.from(new Set(rawRows.map(r => String(r.Season || r.Year || "").trim()))).filter(Boolean), [rawRows]);
   const weeks = useMemo(() => Array.from(new Set(rawRows.map(r => String(r.Week || "").trim()))).filter(Boolean), [rawRows]);
@@ -98,7 +110,40 @@ export function DataTableDashboard() {
     }
   }, [rawRows, fptsExtent, snapsExtent]);
 
+  // DB fetch when in database mode
+  useEffect(() => {
+    if (mode !== "database") return;
+    const controller = new AbortController();
+    const fetchData = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const params = new URLSearchParams();
+        if (filters.Season) params.set("season", filters.Season);
+        if (filters.Week) params.set("week", filters.Week);
+        if (filters.Pos) params.set("pos", filters.Pos);
+        if (filters.TEAM) params.set("team", filters.TEAM);
+        if (filters.minFPTS !== undefined) params.set("min_fpts", String(filters.minFPTS));
+        if (filters.maxFPTS !== undefined) params.set("max_fpts", String(filters.maxFPTS));
+        if (filters.minSnaps !== undefined) params.set("min_snaps", String(filters.minSnaps));
+        if (filters.maxSnaps !== undefined) params.set("max_snaps", String(filters.maxSnaps));
+        const url = `${BACKEND_URL}/api/data/aggregate?${params.toString()}`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+        const data = await res.json();
+        setRawRows(Array.isArray(data.items) ? data.items : []);
+      } catch (e) {
+        setError(e.message || "Failed to load from DB");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+    return () => controller.abort();
+  }, [mode, filters]);
+
   const filtered = useMemo(() => {
+    if (mode === "database") return rawRows; // DB already filtered server-side
     return rawRows.filter(r => {
       const Season = String(r.Season || r.Year || "").trim();
       const Week = String(r.Week || "").trim();
@@ -116,7 +161,7 @@ export function DataTableDashboard() {
       if (Snaps > (filters.maxSnaps ?? Infinity)) return false;
       return true;
     });
-  }, [rawRows, filters]);
+  }, [rawRows, filters, mode]);
 
   const sorted = useMemo(() => {
     const k = sort.key;
@@ -163,7 +208,6 @@ export function DataTableDashboard() {
   };
 
   function normalizeRow(r) {
-    // Create a normalized object with expected keys, tolerating various headers
     const Season = r.Season ?? r.Year ?? r.season ?? r.year;
     const TEAM = r.TEAM ?? r.Team ?? r.team;
     const OPP = r.OPP ?? r.Opp ?? r.opponent ?? r.opp;
@@ -192,6 +236,7 @@ export function DataTableDashboard() {
       INT: num(r.INT ?? r.Interceptions),
       DKSalary: num(r.DKSalary ?? r.DK_Salary ?? r.SalaryDK ?? r.DKPrice),
       DKProj: num(r.DKProj ?? r.DK_Proj ?? r.ProjectionDK ?? r.DKProjection),
+      slate_name: r.slate_name ?? r.Slate ?? r.SlateName,
     };
     return Row;
   }
@@ -221,14 +266,27 @@ export function DataTableDashboard() {
         <div className="flex items-center justify-between mb-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Aggregated Data Table</h1>
-            <p className="text-sm text-gray-600">Upload CSV/JSON exports and analyze with filters, sorting, and sliders.</p>
+            <p className="text-sm text-gray-600">Upload CSV/JSON or load from database with filters, sorting, and sliders.</p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="px-3 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 cursor-pointer">
-              Upload CSV/JSON
-              <input type="file" className="hidden" accept=".csv,.json" onChange={(e) => handleFiles(e.target.files)} />
-            </label>
-            <button onClick={clearData} className="px-3 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">Clear</button>
+            <div className="flex items-center gap-2 bg-white border rounded px-2 py-1">
+              <span className="text-sm text-gray-700">Source:</span>
+              <label className="text-sm flex items-center gap-1">
+                <input type="radio" name="source" value="upload" checked={mode==="upload"} onChange={()=>setMode("upload")} /> Upload
+              </label>
+              <label className="text-sm flex items-center gap-1">
+                <input type="radio" name="source" value="database" checked={mode==="database"} onChange={()=>setMode("database")} /> Database
+              </label>
+            </div>
+            {mode === "upload" && (
+              <label className="px-3 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 cursor-pointer">
+                Upload CSV/JSON
+                <input type="file" className="hidden" accept=".csv,.json" onChange={(e) => handleFiles(e.target.files)} />
+              </label>
+            )}
+            {mode === "upload" && (
+              <button onClick={clearData} className="px-3 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">Clear</button>
+            )}
           </div>
         </div>
 
@@ -268,6 +326,9 @@ export function DataTableDashboard() {
               <input type="range" min={snapsExtent[0]} max={snapsExtent[1]} value={filters.maxSnaps} onChange={(e)=>setFilters(f=>({...f, maxSnaps: Number(e.target.value)}))} className="w-full" />
             </div>
           </div>
+          {mode === "database" && (
+            <div className="col-span-2 md:col-span-1 flex items-center text-sm text-gray-600">{loading ? "Loading from DB..." : error ? <span className="text-red-600">{error}</span> : "DB Loaded"}</div>
+          )}
         </div>
 
         {/* Table */}
@@ -291,7 +352,7 @@ export function DataTableDashboard() {
               {sorted.length === 0 ? (
                 <tr>
                   <td className="px-2 py-4 text-center text-gray-500" colSpan={COLUMN_DEFS.length}>
-                    Upload a CSV/JSON export to view data
+                    {mode === "database" ? "No data from DB for these filters yet" : "Upload a CSV/JSON export to view data"}
                   </td>
                 </tr>
               ) : (
