@@ -1,0 +1,1 @@
+export { DataTableDashboard } from './DataTableDashboard';

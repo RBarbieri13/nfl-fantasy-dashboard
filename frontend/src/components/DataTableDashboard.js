@@ -1,0 +1,314 @@
+import React, { useMemo, useState, useEffect } from "react";
+import Papa from "papaparse";
+
+// Simple number formatter
+const nf = (v) => (v === null || v === undefined || v === "" ? "" : Number(v).toLocaleString());
+
+// Column config for display and mapping
+const COLUMN_DEFS = [
+  { key: "Player", label: "Player", width: "min-w-[180px]" },
+  { key: "Pos", label: "Pos" },
+  { key: "Season", label: "Season" },
+  { key: "Week", label: "Week" },
+  { key: "DATE", label: "Date" },
+  { key: "TEAM", label: "Team" },
+  { key: "OPP", label: "Opp" },
+  { key: "FPTS", label: "FPTS" },
+  { key: "Snaps", label: "Snaps" },
+  // Rushing
+  { key: "RushAtt", label: "Rush Att" },
+  { key: "RushYds", label: "Rush Yds" },
+  { key: "RushTD", label: "Rush TD" },
+  // Receiving
+  { key: "Tgt", label: "Targets" },
+  { key: "Rec", label: "Rec" },
+  { key: "RecYds", label: "Rec Yds" },
+  { key: "RecTD", label: "Rec TD" },
+  // Passing
+  { key: "PassAtt", label: "Pass Att" },
+  { key: "PassYds", label: "Pass Yds" },
+  { key: "PassTD", label: "Pass TD" },
+  { key: "INT", label: "INT" },
+  // DFS
+  { key: "DKSalary", label: "DK Salary" },
+  { key: "DKProj", label: "DK Proj" },
+];
+
+const LOCAL_KEY = "ff-data-table-v1";
+
+export function DataTableDashboard() {
+  const [rawRows, setRawRows] = useState([]);
+  const [filters, setFilters] = useState({
+    Season: "",
+    Week: "",
+    Pos: "",
+    TEAM: "",
+    minFPTS: 0,
+    maxFPTS: 100,
+    minSnaps: 0,
+    maxSnaps: 100,
+  });
+  const [sort, setSort] = useState({ key: "FPTS", dir: "desc" });
+
+  // Load from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem(LOCAL_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setRawRows(parsed);
+      } catch {}
+    }
+  }, []);
+
+  // Persist to localStorage
+  useEffect(() => {
+    if (rawRows.length) localStorage.setItem(LOCAL_KEY, JSON.stringify(rawRows));
+  }, [rawRows]);
+
+  const seasons = useMemo(() => Array.from(new Set(rawRows.map(r => String(r.Season || r.Year || "").trim()))).filter(Boolean), [rawRows]);
+  const weeks = useMemo(() => Array.from(new Set(rawRows.map(r => String(r.Week || "").trim()))).filter(Boolean), [rawRows]);
+  const positions = useMemo(() => Array.from(new Set(rawRows.map(r => String(r.Pos || "").trim()))).filter(Boolean), [rawRows]);
+  const teams = useMemo(() => Array.from(new Set(rawRows.map(r => String(r.TEAM || r.Team || "").trim()))).filter(Boolean), [rawRows]);
+
+  const fptsExtent = useMemo(() => {
+    const values = rawRows.map(r => Number(r.FPTS ?? r.Fpts ?? r.FantasyPoints ?? 0)).filter(v => !Number.isNaN(v));
+    const min = values.length ? Math.min(...values) : 0;
+    const max = values.length ? Math.max(...values) : 100;
+    return [Math.floor(min), Math.ceil(max)];
+  }, [rawRows]);
+
+  const snapsExtent = useMemo(() => {
+    const values = rawRows.map(r => Number(r.Snaps ?? r.SnapCount ?? 0)).filter(v => !Number.isNaN(v));
+    const min = values.length ? Math.min(...values) : 0;
+    const max = values.length ? Math.max(...values) : 100;
+    return [Math.floor(min), Math.ceil(max)];
+  }, [rawRows]);
+
+  useEffect(() => {
+    // Initialize slider ranges based on data extents
+    if (rawRows.length) {
+      setFilters(f => ({
+        ...f,
+        minFPTS: f.minFPTS ?? fptsExtent[0],
+        maxFPTS: f.maxFPTS ?? fptsExtent[1],
+        minSnaps: f.minSnaps ?? snapsExtent[0],
+        maxSnaps: f.maxSnaps ?? snapsExtent[1],
+      }));
+    }
+  }, [rawRows, fptsExtent, snapsExtent]);
+
+  const filtered = useMemo(() => {
+    return rawRows.filter(r => {
+      const Season = String(r.Season || r.Year || "").trim();
+      const Week = String(r.Week || "").trim();
+      const Pos = String(r.Pos || "").trim();
+      const TEAM = String(r.TEAM || r.Team || "").trim();
+      const FPTS = Number(r.FPTS ?? r.Fpts ?? r.FantasyPoints ?? 0);
+      const Snaps = Number(r.Snaps ?? r.SnapCount ?? 0);
+      if (filters.Season && Season !== filters.Season) return false;
+      if (filters.Week && Week !== filters.Week) return false;
+      if (filters.Pos && Pos !== filters.Pos) return false;
+      if (filters.TEAM && TEAM !== filters.TEAM) return false;
+      if (FPTS < (filters.minFPTS ?? -Infinity)) return false;
+      if (FPTS > (filters.maxFPTS ?? Infinity)) return false;
+      if (Snaps < (filters.minSnaps ?? -Infinity)) return false;
+      if (Snaps > (filters.maxSnaps ?? Infinity)) return false;
+      return true;
+    });
+  }, [rawRows, filters]);
+
+  const sorted = useMemo(() => {
+    const k = sort.key;
+    const dir = sort.dir === "desc" ? -1 : 1;
+    const copy = [...filtered];
+    copy.sort((a, b) => {
+      const va = Number(a[k] ?? a[k]?.value ?? 0);
+      const vb = Number(b[k] ?? b[k]?.value ?? 0);
+      if (Number.isNaN(va) || Number.isNaN(vb)) return String(a[k] || "").localeCompare(String(b[k] || "")) * dir;
+      return (va - vb) * dir;
+    });
+    return copy;
+  }, [filtered, sort]);
+
+  const handleFiles = (files) => {
+    if (!files || !files.length) return;
+    const file = files[0];
+    const isCSV = file.name.toLowerCase().endsWith(".csv");
+    const isJSON = file.name.toLowerCase().endsWith(".json");
+    if (isCSV) {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          const rows = results.data.map(normalizeRow);
+          setRawRows(rows);
+        },
+      });
+    } else if (isJSON) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const rows = Array.isArray(data) ? data.map(normalizeRow) : (Array.isArray(data.rows) ? data.rows.map(normalizeRow) : []);
+          setRawRows(rows);
+        } catch (e) {
+          alert("Invalid JSON file");
+        }
+      };
+      reader.readAsText(file);
+    } else {
+      alert("Please upload a CSV or JSON file.");
+    }
+  };
+
+  function normalizeRow(r) {
+    // Create a normalized object with expected keys, tolerating various headers
+    const Season = r.Season ?? r.Year ?? r.season ?? r.year;
+    const TEAM = r.TEAM ?? r.Team ?? r.team;
+    const OPP = r.OPP ?? r.Opp ?? r.opponent ?? r.opp;
+    const FPTS = r.FPTS ?? r.Fpts ?? r.FantasyPoints ?? r.fpts ?? r.fantasy_points;
+    const Snaps = r.Snaps ?? r.SnapCount ?? r.snaps;
+    const Row = {
+      Player: r.Player ?? r.player ?? r.Name ?? r.name,
+      Pos: r.Pos ?? r.Position ?? r.position,
+      Season,
+      Week: r.Week ?? r.week,
+      DATE: r.DATE ?? r.Date ?? r.date,
+      TEAM,
+      OPP,
+      FPTS: FPTS !== undefined ? Number(FPTS) : undefined,
+      Snaps: Snaps !== undefined ? Number(Snaps) : undefined,
+      RushAtt: num(r.RushAtt ?? r.RushingAtt ?? r.RushATT ?? r.Rush_Att ?? r.RushAtts),
+      RushYds: num(r.RushYds ?? r.RushingYds ?? r.RushYards),
+      RushTD: num(r.RushTD ?? r.RushingTD ?? r.RushTDs),
+      Tgt: num(r.Tgt ?? r.Targets ?? r.AttTgt ?? r.Target),
+      Rec: num(r.Rec ?? r.Receptions ?? r.Catches),
+      RecYds: num(r.RecYds ?? r.ReceivingYds ?? r.ReceivingYards),
+      RecTD: num(r.RecTD ?? r.ReceivingTD ?? r.ReceivingTDs),
+      PassAtt: num(r.PassAtt ?? r.Att ?? r.PassAttempts ?? r.Attempts),
+      PassYds: num(r.PassYds ?? r.PassingYds ?? r.PassingYards),
+      PassTD: num(r.PassTD ?? r.PassingTD ?? r.PassingTDs),
+      INT: num(r.INT ?? r.Interceptions),
+      DKSalary: num(r.DKSalary ?? r.DK_Salary ?? r.SalaryDK ?? r.DKPrice),
+      DKProj: num(r.DKProj ?? r.DK_Proj ?? r.ProjectionDK ?? r.DKProjection),
+    };
+    return Row;
+  }
+
+  function num(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  }
+
+  const onHeaderClick = (key) => {
+    setSort((prev) => {
+      if (prev.key === key) {
+        return { key, dir: prev.dir === "asc" ? "desc" : "asc" };
+      }
+      return { key, dir: "desc" };
+    });
+  };
+
+  const clearData = () => {
+    setRawRows([]);
+    localStorage.removeItem(LOCAL_KEY);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="mx-auto px-3 py-4 max-w-[98vw]">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Aggregated Data Table</h1>
+            <p className="text-sm text-gray-600">Upload CSV/JSON exports and analyze with filters, sorting, and sliders.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="px-3 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 cursor-pointer">
+              Upload CSV/JSON
+              <input type="file" className="hidden" accept=".csv,.json" onChange={(e) => handleFiles(e.target.files)} />
+            </label>
+            <button onClick={clearData} className="px-3 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">Clear</button>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-2 bg-white p-3 rounded-md border mb-3">
+          <select value={filters.Season} onChange={(e)=>setFilters(f=>({...f, Season: e.target.value}))} className="border rounded px-2 py-1">
+            <option value="">Season</option>
+            {seasons.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <select value={filters.Week} onChange={(e)=>setFilters(f=>({...f, Week: e.target.value}))} className="border rounded px-2 py-1">
+            <option value="">Week</option>
+            {weeks.map(w => <option key={w} value={w}>{w}</option>)}
+          </select>
+          <select value={filters.Pos} onChange={(e)=>setFilters(f=>({...f, Pos: e.target.value}))} className="border rounded px-2 py-1">
+            <option value="">Position</option>
+            {positions.map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <select value={filters.TEAM} onChange={(e)=>setFilters(f=>({...f, TEAM: e.target.value}))} className="border rounded px-2 py-1">
+            <option value="">Team</option>
+            {teams.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+
+          {/* FPTS slider */}
+          <div className="col-span-2 md:col-span-1 flex flex-col">
+            <label className="text-xs text-gray-600">FPTS {filters.minFPTS} - {filters.maxFPTS}</label>
+            <div className="flex gap-1 items-center">
+              <input type="range" min={fptsExtent[0]} max={fptsExtent[1]} value={filters.minFPTS} onChange={(e)=>setFilters(f=>({...f, minFPTS: Number(e.target.value)}))} className="w-full" />
+              <input type="range" min={fptsExtent[0]} max={fptsExtent[1]} value={filters.maxFPTS} onChange={(e)=>setFilters(f=>({...f, maxFPTS: Number(e.target.value)}))} className="w-full" />
+            </div>
+          </div>
+
+          {/* Snaps slider */}
+          <div className="col-span-2 md:col-span-1 flex flex-col">
+            <label className="text-xs text-gray-600">Snaps {filters.minSnaps} - {filters.maxSnaps}</label>
+            <div className="flex gap-1 items-center">
+              <input type="range" min={snapsExtent[0]} max={snapsExtent[1]} value={filters.minSnaps} onChange={(e)=>setFilters(f=>({...f, minSnaps: Number(e.target.value)}))} className="w-full" />
+              <input type="range" min={snapsExtent[0]} max={snapsExtent[1]} value={filters.maxSnaps} onChange={(e)=>setFilters(f=>({...f, maxSnaps: Number(e.target.value)}))} className="w-full" />
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-auto border rounded-md bg-white">
+          <table className="min-w-full text-sm">
+            <thead className="sticky top-0 bg-gray-100 z-10">
+              <tr>
+                {COLUMN_DEFS.map(col => (
+                  <th key={col.key} onClick={() => onHeaderClick(col.key)} className={`px-2 py-2 text-left whitespace-nowrap cursor-pointer ${col.width || ""}`}>
+                    <div className="flex items-center gap-1">
+                      <span>{col.label}</span>
+                      {sort.key === col.key && (
+                        <span className="text-xs text-gray-500">{sort.dir === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.length === 0 ? (
+                <tr>
+                  <td className="px-2 py-4 text-center text-gray-500" colSpan={COLUMN_DEFS.length}>
+                    Upload a CSV/JSON export to view data
+                  </td>
+                </tr>
+              ) : (
+                sorted.map((r, i) => (
+                  <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                    {COLUMN_DEFS.map(c => (
+                      <td key={c.key} className={`px-2 py-1 whitespace-nowrap ${c.width || ""}`}>
+                        {typeof r[c.key] === "number" ? nf(r[c.key]) : (r[c.key] ?? "")}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

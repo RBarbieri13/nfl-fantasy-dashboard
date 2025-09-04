@@ -1,0 +1,1 @@
+// Global ambient types placeholder
