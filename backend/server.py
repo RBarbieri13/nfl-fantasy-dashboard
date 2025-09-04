@@ -331,7 +331,9 @@ async def upsert_many(collection, docs: List[Dict], keys: List[str]):
         filt = {k: d.get(k) for k in keys}
         d.setdefault("createdAt", datetime.utcnow().isoformat())
         d["updatedAt"] = datetime.utcnow().isoformat()
-        await collection.update_one(filt, {"$set": d}, upsert=True)
+        # Exclude _id from update to avoid immutable field error
+        update_doc = {k: v for k, v in d.items() if k != "_id"}
+        await collection.update_one(filt, {"$set": update_doc}, upsert=True)
         count += 1
     return count
 
