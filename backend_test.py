@@ -10,9 +10,9 @@ import sys
 import os
 from datetime import datetime
 
-# Get backend URL from environment
-BACKEND_URL = os.getenv('REACT_APP_BACKEND_URL', 'https://ff-simplified.preview.emergentagent.com')
-API_BASE = f"{BACKEND_URL}/api"
+# Get backend URL from environment - use internal URL for testing
+BACKEND_URL = "http://localhost:8001"
+API_BASE = f"{BACKEND_URL}"
 
 class DraftPrepAPITester:
     def __init__(self):
