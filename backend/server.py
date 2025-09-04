@@ -383,7 +383,13 @@ async def ingest_bootstrap():
 async def ingest_status(limit: int = 10):
     db = await get_db()
     cur = db.ingest_runs.find({}).sort("createdAt", -1).limit(limit)
-    return {"runs": [r async for r in cur]}
+    runs = []
+    async for r in cur:
+        # Convert ObjectId to string for JSON serialization
+        if "_id" in r:
+            r["_id"] = str(r["_id"])
+        runs.append(r)
+    return {"runs": runs}
 
 # ---------------------- Aggregation API ----------------------
 @app.get("/api/data/aggregate")
