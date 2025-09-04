@@ -221,18 +221,18 @@
 ##       -working: true
 ##       -agent: "main"
 ##       -comment: "Summarizes selected weeks: averages, totals, last games list."
-##   - task: "Comprehensive Draft Prep Dashboard with 12 Functional Tabs"
+##   - task: "Data Table dashboard with CSV/JSON uploader and filters/sorting"
 ##     implemented: true
 ##     working: true
-##     file: "/app/frontend/src/components/ComprehensiveDraftPrep.js"
+##     file: "/app/frontend/src/components/DataTableDashboard.js"
 ##     stuck_count: 0
 ##     priority: "high"
 ##     needs_retesting: true
 ##     status_history:
 ##       -working: true
 ##       -agent: "main"
-##       -comment: "Built comprehensive Draft Prep system with 12 fully functional tabs: League Hub, Draft Board, Pick Plan, Values & Sleepers, ADP Gaps, Players to Avoid, Opponent Tendencies, Stacks & Correlation, Depth Charts, Platform Gaps, Risk Matrix, and Draft Day Mode. Integrated all detailed content and data structures."
-##   - task: "Updated App.js routing to use Comprehensive Draft Prep"
+##       -comment: "Added new /data route and Data Table tab. Supports CSV/JSON upload, localStorage persistence, dropdown filters (Season/Week/Pos/Team), sliders for FPTS and Snaps, and sortable headers." 
+##   - task: "Updated App.js routing to include Data Table"
 ##     implemented: true
 ##     working: true
 ##     file: "/app/frontend/src/App.js"
@@ -242,7 +242,7 @@
 ##     status_history:
 ##       -working: true
 ##       -agent: "main"
-##       -comment: "Updated routing to use ComprehensiveDraftPrep component instead of basic DraftPrepDashboard. Maintains all existing Timeline functionality."
+##       -comment: "Added /data route and TopNav link."
 
 
 ## metadata:
