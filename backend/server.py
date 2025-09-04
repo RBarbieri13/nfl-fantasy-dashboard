@@ -1,8 +1,18 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Body
 from fastapi.middleware.cors import CORSMiddleware
 import os
 from dotenv import load_dotenv
-from typing import Dict
+from typing import Dict, List, Optional
+from datetime import datetime
+import asyncio
+from uuid import uuid4
+
+# Third-party
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
+import httpx
+from bs4 import BeautifulSoup
+from motor.motor_asyncio import AsyncIOMotorClient
 
 load_dotenv()
 
@@ -18,14 +28,54 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ---------------------- Database ----------------------
+MONGO_URL = os.environ.get("MONGO_URL")
+DB_NAME = os.environ.get("DB_NAME", "fantasydata")
+
+mongo_client: Optional[AsyncIOMotorClient] = None
+_db = None
+
+async def get_db():
+    global mongo_client, _db
+    if mongo_client is None:
+        if not MONGO_URL:
+            raise RuntimeError("MONGO_URL not configured")
+        mongo_client = AsyncIOMotorClient(MONGO_URL)
+        _db = mongo_client[DB_NAME]
+        # Ensure indexes
+        await _db.box_scores.create_index(
+            [
+                ("Season", 1), ("Week", 1), ("Player", 1), ("TEAM", 1)
+            ],
+            unique=True,
+            name="box_scores_unique",
+        )
+        await _db.snap_counts.create_index(
+            [("Season", 1), ("Week", 1), ("Player", 1), ("TEAM", 1)],
+            unique=True,
+            name="snap_counts_unique",
+        )
+        await _db.dfs_prices.create_index(
+            [("Season", 1), ("Week", 1), ("Player", 1), ("TEAM", 1)],
+            unique=True,
+            name="dfs_prices_unique",
+        )
+        await _db.dfs_projections.create_index(
+            [("Season", 1), ("Week", 1), ("Player", 1), ("TEAM", 1)],
+            unique=True,
+            name="dfs_projections_unique",
+        )
+        await _db.ingest_runs.create_index("createdAt")
+    return _db
+
+# ---------------------- Health ----------------------
 @app.get("/api/")
 async def root():
     return {"message": "Timeline API running"}
 
-# ---------------------- Timeline-only endpoints ----------------------
+# ---------------------- Timeline-only endpoints (existing) ----------------------
 @app.get("/api/teams")
 async def get_teams(season: str = "2024-regular"):
-    # Static list (no external API)
     teams = [
         {"id": 1, "city": "Atlanta", "name": "Falcons", "abbreviation": "ATL"},
         {"id": 2, "city": "Buffalo", "name": "Bills", "abbreviation": "BUF"},
@@ -61,7 +111,6 @@ async def get_team_timeline(
     center_week: int = Query(16, description="Center week for timeline"),
     season: str = Query("2024-regular", description="Season"),
 ):
-    # Always mock data now (no external API)
     timeline_data = {f"week_{center_week}": get_mock_week_data(team, center_week)}
     return {
         "team": team,
@@ -76,7 +125,6 @@ async def get_week_matchups(
     team: str = Query(..., description="Team abbreviation"),
     season: str = Query("2024-regular", description="Season"),
 ):
-    # Generate mock matchups without external API
     matchups: Dict[int, Dict] = {}
     opponents = ["BUF", "MIA", "NYJ", "CIN", "BAL", "CLE", "PIT", "HOU", "IND", "TEN", "JAX", "KC", "LAC", "LV", "DEN"]
     for week in range(1, 19):
@@ -104,7 +152,288 @@ async def get_seasons():
         ]
     }
 
+# ---------------------- FantasyData Scraper (httpx) ----------------------
+FANTASYDATA_USERNAME = os.environ.get("FANTASYDATA_USERNAME")
+FANTASYDATA_PASSWORD = os.environ.get("FANTASYDATA_PASSWORD")
+
+LOGIN_URL = "https://fantasydata.com/account/login"  # best guess; may change
+LEADERS_URL = "https://fantasydata.com/nfl/fantasy-football-leaders"
+SNAPS_URL = "https://fantasydata.com/nfl/nfl-snap-counts"
+OPTIMIZER_URL = "https://fantasydata.com/nfl/optimizer"
+
+class FantasyDataClient:
+    def __init__(self):
+        self.client = httpx.AsyncClient(timeout=30, follow_redirects=True)
+        self.authenticated = False
+
+    async def login(self):
+        """Attempts a form-based login and stores session cookies in the client.
+        If FantasyData uses dynamic/JS auth, we will later replace this with Playwright.
+        """
+        if not FANTASYDATA_USERNAME or not FANTASYDATA_PASSWORD:
+            raise HTTPException(status_code=500, detail="FantasyData credentials missing")
+        # Fetch login page to get any anti-CSRF token
+        r = await self.client.get(LOGIN_URL)
+        if r.status_code >= 400:
+            raise HTTPException(status_code=502, detail="FantasyData login page unavailable")
+        soup = BeautifulSoup(r.text, "lxml")
+        token = None
+        token_input = soup.find("input", {"name": "__RequestVerificationToken"})
+        if token_input:
+            token = token_input.get("value")
+        form_data = {
+            "Email": FANTASYDATA_USERNAME,
+            "Password": FANTASYDATA_PASSWORD,
+            "RememberMe": "true",
+        }
+        if token:
+            form_data["__RequestVerificationToken"] = token
+        login_resp = await self.client.post(LOGIN_URL, data=form_data)
+        if login_resp.status_code >= 400:
+            raise HTTPException(status_code=502, detail="FantasyData login failed")
+        # Consider authenticated if we can reach a protected page
+        test = await self.client.get(LEADERS_URL)
+        self.authenticated = test.status_code < 400
+        if not self.authenticated:
+            raise HTTPException(status_code=502, detail="FantasyData auth did not persist; may require JS login")
+
+    async def fetch_week_leaders(self, season: int, week: int, ppr: bool = True) -> List[Dict]:
+        if not self.authenticated:
+            await self.login()
+        page = 1
+        results: List[Dict] = []
+        while True:
+            params = {
+                "scope": "game",
+                "page": page,
+            }
+            # The filters seem to be driven by UI; if the server honors query params like season/week,
+            # they might be named differently. We'll try common names; otherwise we'll need Playwright.
+            params.update({
+                "season": f"{season} Regular Season",
+                "startWeek": week,
+                "endWeek": week,
+                "players": "All Players",
+                "teams": "All Teams",
+                "scoring": "PPR" if ppr else "Standard",
+            })
+            resp = await self.client.get(LEADERS_URL, params=params)
+            if resp.status_code >= 400:
+                break
+            rows = parse_leaders_table(resp.text, season, week)
+            if not rows:
+                break
+            results.extend(rows)
+            page += 1
+            # Safety: stop after 200 pages
+            if page > 200:
+                break
+        return results
+
+async def parse_leaders_table(html: str, season: int, week: int) -> List[Dict]:
+    soup = BeautifulSoup(html, "lxml")
+    table = soup.find("table")
+    if not table:
+        return []
+    headers = [th.get_text(strip=True) for th in table.find_all("th")]
+    rows: List[Dict] = []
+    for tr in table.find_all("tr"):
+        tds = tr.find_all("td")
+        if not tds or len(tds) < 5:
+            continue
+        values = [td.get_text(strip=True) for td in tds]
+        data = {headers[i] if i < len(headers) else f"col{i}": values[i] for i in range(len(values))}
+        # Normalize common fields
+        row = {
+            "_id": str(uuid4()),
+            "Season": str(season),
+            "Week": str(week),
+            "Player": data.get("Player") or data.get("Name"),
+            "Pos": data.get("Pos") or data.get("Position"),
+            "DATE": data.get("DATE") or data.get("Date"),
+            "TEAM": data.get("TEAM") or data.get("Team"),
+            "OPP": data.get("OPP") or data.get("Opp"),
+            "FPTS": try_float(data.get("FPTS") or data.get("FPts")),
+            "Snaps": try_float(data.get("Snaps") or data.get("Snap Cnt") or data.get("SnapCount")),
+            # Rushing
+            "RushAtt": try_float(data.get("ATT") or data.get("RushAtt")),
+            "RushYds": try_float(data.get("YDS") or data.get("RushYds")),
+            "RushTD": try_float(data.get("TD") or data.get("RushTD")),
+            # Receiving
+            "Tgt": try_float(data.get("ATT / TGT") or data.get("Tgt")),
+            "Rec": try_float(data.get("PAT / REC") or data.get("Rec")),
+            "RecYds": try_float(data.get("YDS.1") or data.get("RecYds")),
+            "RecTD": try_float(data.get("TD.1") or data.get("RecTD")),
+            # Passing
+            "PassAtt": try_float(data.get("ATT") or data.get("PassAtt")),
+            "PassYds": try_float(data.get("YDS") or data.get("PassYds")),
+            "PassTD": try_float(data.get("TD") or data.get("PassTD")),
+            "INT": try_float(data.get("INT")),
+        }
+        rows.append(row)
+    return rows
+
+# ---------------------- Ingestion helpers ----------------------
+async def upsert_many(collection, docs: List[Dict], keys: List[str]):
+    if not docs:
+        return 0
+    inserted_or_updated = 0
+    for d in docs:
+        filt = {k: d.get(k) for k in keys}
+        d.setdefault("createdAt", datetime.utcnow().isoformat())
+        d["updatedAt"] = datetime.utcnow().isoformat()
+        await collection.update_one(filt, {"$set": d}, upsert=True)
+        inserted_or_updated += 1
+    return inserted_or_updated
+
+# ---------------------- Ingestion API ----------------------
+@app.post("/api/ingest/bootstrap")
+async def ingest_bootstrap():
+    """One-time load: 2024 Weeks 1-18 + 2025 Week 1"""
+    db = await get_db()
+    client = FantasyDataClient()
+    total = 0
+    # 2024 full regular season
+    for wk in range(1, 19):
+        rows = await client.fetch_week_leaders(2024, wk)
+        c = await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"]) 
+        total += c
+    # 2025 week 1
+    rows = await client.fetch_week_leaders(2025, 1)
+    total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"]) 
+
+    run = {
+        "type": "bootstrap",
+        "createdAt": datetime.utcnow().isoformat(),
+        "count": total,
+        "status": "ok",
+    }
+    await db.ingest_runs.insert_one(run)
+    return {"status": "ok", "inserted_or_updated": total}
+
+@app.post("/api/ingest/run")
+async def ingest_run(season: int = Body(...), week: int = Body(...)):
+    db = await get_db()
+    client = FantasyDataClient()
+    rows = await client.fetch_week_leaders(season, week)
+    total = await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"]) 
+    run = {
+        "type": "week",
+        "season": season,
+        "week": week,
+        "createdAt": datetime.utcnow().isoformat(),
+        "count": total,
+        "status": "ok",
+    }
+    await db.ingest_runs.insert_one(run)
+    return {"status": "ok", "inserted_or_updated": total}
+
+@app.get("/api/ingest/status")
+async def ingest_status(limit: int = 10):
+    db = await get_db()
+    cur = db.ingest_runs.find({}).sort("createdAt", -1).limit(limit)
+    return {"runs": [r async for r in cur]}
+
+# ---------------------- Aggregation API ----------------------
+@app.get("/api/data/aggregate")
+async def data_aggregate(
+    season: Optional[str] = Query(None),
+    week: Optional[str] = Query(None),
+    pos: Optional[str] = Query(None),
+    team: Optional[str] = Query(None),
+    min_fpts: Optional[float] = Query(None),
+    max_fpts: Optional[float] = Query(None),
+    min_snaps: Optional[float] = Query(None),
+    max_snaps: Optional[float] = Query(None),
+    limit: int = 500,
+    page: int = 1,
+):
+    db = await get_db()
+    q = {}
+    if season:
+        q["Season"] = str(season)
+    if week:
+        q["Week"] = str(week)
+    if pos:
+        q["Pos"] = pos
+    if team:
+        q["TEAM"] = team
+    if min_fpts is not None or max_fpts is not None:
+        q["FPTS"] = {}
+        if min_fpts is not None:
+            q["FPTS"]["$gte"] = float(min_fpts)
+        if max_fpts is not None:
+            q["FPTS"]["$lte"] = float(max_fpts)
+    if min_snaps is not None or max_snaps is not None:
+        q["Snaps"] = {}
+        if min_snaps is not None:
+            q["Snaps"]["$gte"] = float(min_snaps)
+        if max_snaps is not None:
+            q["Snaps"]["$lte"] = float(max_snaps)
+
+    skip = (page - 1) * limit
+    cur = db.box_scores.find(q).skip(skip).limit(limit)
+    rows = [r async for r in cur]
+
+    # Enrich with DFS price/projection if present
+    # naive join by Player/Season/Week/TEAM
+    for r in rows:
+        key = {"Season": r.get("Season"), "Week": r.get("Week"), "Player": r.get("Player"), "TEAM": r.get("TEAM")}
+        price = await db.dfs_prices.find_one(key)
+        proj = await db.dfs_projections.find_one(key)
+        if price:
+            r["DKSalary"] = price.get("DKSalary")
+        if proj:
+            r["DKProj"] = proj.get("DKProj")
+
+    return {"items": rows, "count": len(rows)}
+
+# ---------------------- Scheduler ----------------------
+_scheduler: Optional[AsyncIOScheduler] = None
+
+async def scheduled_weekly_refresh():
+    """Refresh current and next week box scores (idempotent upsert)."""
+    try:
+        now = datetime.utcnow()
+        # Simple season/week inference; adjust as needed
+        season = 2025 if now.year >= 2025 else 2024
+        week = 1  # placeholder; in real impl derive current NFL week
+        await ingest_run(season=season, week=week)  # type: ignore
+    except Exception as e:
+        db = await get_db()
+        await db.ingest_runs.insert_one({
+            "type": "scheduler-error",
+            "error": str(e),
+            "createdAt": datetime.utcnow().isoformat(),
+        })
+
+@app.on_event("startup")
+async def on_startup():
+    # Initialize DB connection early
+    await get_db()
+    # Start scheduler at 8:00 AM America/Chicago
+    global _scheduler
+    if _scheduler is None:
+        _scheduler = AsyncIOScheduler(timezone="America/Chicago")
+        trigger = CronTrigger(hour=8, minute=0)
+        _scheduler.add_job(lambda: asyncio.create_task(scheduled_weekly_refresh()), trigger)
+        _scheduler.start()
+
 # ---------------------- Helpers ----------------------
+
+def try_float(v):
+    try:
+        if v is None:
+            return None
+        if isinstance(v, (int, float)):
+            return float(v)
+        sv = str(v).replace(",", "").strip()
+        if sv == "":
+            return None
+        return float(sv)
+    except Exception:
+        return None
+
 
 def get_mock_week_data(team: str, week: int) -> dict:
     import random
