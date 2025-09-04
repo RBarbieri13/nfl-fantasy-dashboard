@@ -22,6 +22,7 @@ function App() {
         <TopNav />
         <Routes>
           <Route path="/" element={<TimelineDashboard />} />
+          <Route path="/data" element={<DataTableDashboard />} />
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
