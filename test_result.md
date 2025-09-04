@@ -259,12 +259,10 @@
 
 ## test_plan:
 ##   current_focus:
-##     - "Validate conditional formatting bands and legibility at different zoom levels"
-##     - "Verify Player Quick Card opens from any player row and closes reliably"
-##     - "Draft Prep: Import flow parses H2/H3, populates League Hub (lineup defaults), Draft Board (keepers), Remaining Picks"
-##     - "Draft Prep: Ensure GET/POST /api/draftprep persists and re-hydrates after refresh"
-##   stuck_tasks: 
-##     - "FantasyData ingestion via authenticated scraping + APScheduler 8am"
+##     - "Install Playwright browsers and verify /api/ingest/run works for 2025 Wk1 (DFS only expected)"
+##     - "Run /api/ingest/run for 2024 Wk1 (leaders+snaps+DFS) and confirm upserts"
+##     - "Check /api/ingest/status shows new runs; validate /api/data/aggregate returns items"
+##   stuck_tasks: []
 ##   test_all: false
 ##   test_priority: "high_first"
 
