@@ -10,6 +10,7 @@ export function TopNav(){
         <div className="text-white font-bold">Fantasy Football</div>
         <nav className="flex items-center gap-1 ml-4">
           <Link className={`px-3 py-1.5 rounded ${active("/")}`} to="/">Timeline</Link>
+          <Link className={`px-3 py-1.5 rounded ${active("/data")}`} to="/data">Data Table</Link>
         </nav>
       </div>
     </div>
