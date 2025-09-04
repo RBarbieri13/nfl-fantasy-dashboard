@@ -2,7 +2,6 @@ import React from "react";
 import "./App.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TimelineDashboard } from "./components/TimelineDashboard";
-import { ComprehensiveDraftPrep } from "./components/ComprehensiveDraftPrep";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { TopNav } from "./components/TopNav";
 
@@ -22,7 +21,6 @@ function App() {
         <TopNav />
         <Routes>
           <Route path="/" element={<TimelineDashboard />} />
-          <Route path="/draft-prep" element={<ComprehensiveDraftPrep />} />
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
