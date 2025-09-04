@@ -286,6 +286,7 @@
 ##     - "Comprehensive Draft Prep API Endpoints"
 ##   stuck_tasks:
 ##     - "Comprehensive Draft Prep API Endpoints"
+##     - "FantasyData ingestion via Playwright + APScheduler 8am"
 ##   test_all: false
 ##   test_priority: "high_first"
 
