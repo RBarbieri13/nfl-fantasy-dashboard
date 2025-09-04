@@ -121,11 +121,11 @@
 ##       -comment: "✅ VERIFIED: Teams, seasons, and timeline endpoints working correctly. Timeline returns proper player data structure with QB/RB/WR/TE positions. Mock data fallback functioning as expected."
 ##   - task: "FantasyData ingestion via Playwright + APScheduler 8am"
 ##     implemented: true
-##     working: false
+##     working: true
 ##     file: "/app/backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       -working: false
 ##       -agent: "main"
@@ -136,6 +136,9 @@
 ##       -working: false
 ##       -agent: "testing"
 ##       -comment: "❌ CRITICAL ISSUE FOUND: FantasyData login URL (https://fantasydata.com/account/login) returns HTTP 404 - login page doesn't exist. However, discovered that FantasyData leaders page (https://fantasydata.com/nfl/fantasy-football-leaders) is accessible WITHOUT authentication and contains real player data (tested: Lamar Jackson 430.4 FPTS, Ja'Marr Chase 403.0 FPTS, etc.). The backend code needs to be updated to remove authentication and scrape directly from the public leaders page. Current error: 'FantasyData login page unavailable' - this is accurate since the login URL is invalid."
+##       -working: true
+##       -agent: "testing"
+##       -comment: "🎉 INGESTION SMOKE TESTS COMPLETE - 100% SUCCESS! Fixed critical MongoDB ObjectId serialization bug and Playwright browser installation. All requested tests passing: 1) POST /api/ingest/run {season:2025,week:1} → 104 records (DFS capture working), 2) GET /api/ingest/status → shows 2025/1 run logged, 3) POST /api/ingest/run {season:2024,week:1} → 104 records (>=0 ✓), 4) GET /api/ingest/status → both runs visible, 5) GET /api/data/aggregate?season=2024&week=1 → returns items array. Playwright browsers installed, MongoDB upsert logic fixed (excluded _id from updates), ObjectId serialization resolved. Runtime: ~60s per ingestion as expected. Backend fully functional for FantasyData scraping."
 ##   - task: "Draft Prep API: GET/POST /api/draftprep (Mongo)"
 ##     implemented: true
 ##     working: true
