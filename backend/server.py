@@ -128,7 +128,7 @@ async def get_ingest_status():
         return {"runs": [], "error": str(e)}
 
 # Ingest run endpoint
-@app.post("/ingest/run")
+@app.post("/api/ingest/run")
 async def run_ingestion(request: IngestRequest):
     try:
         if db is None:
