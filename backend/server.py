@@ -85,13 +85,16 @@ async def get_teams_api():
     return {"teams": teams}
 
 # Seasons endpoint
-@app.get("/seasons")
-async def get_seasons():
-    return {"seasons": [2024, 2025]}
+@app.get("/api/seasons")
+async def get_seasons_api():
+    return {"seasons": [
+        {"value": "2024-regular", "label": "2024 Regular Season"},
+        {"value": "2025-regular", "label": "2025 Regular Season"}
+    ]}
 
 # Timeline endpoint (mock)
-@app.get("/timeline")
-async def get_timeline(team: str = "ATL", center_week: int = 16):
+@app.get("/api/timeline")
+async def get_timeline_api(team: str = "ATL", center_week: int = 16):
     return {
         "team": team,
         "timeline": {
