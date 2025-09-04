@@ -175,7 +175,7 @@ async def run_ingestion(request: IngestRequest):
             mock_records.append(record)
         
         # Store in database
-        collection = db["player_stats"]
+        collection = db["box_scores"]
         
         # Upsert records (update if exists, insert if not)
         inserted_count = 0
