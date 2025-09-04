@@ -121,9 +121,9 @@
 ##       -comment: "✅ VERIFIED: Teams, seasons, and timeline endpoints working correctly. Timeline returns proper player data structure with QB/RB/WR/TE positions. Mock data fallback functioning as expected."
 ##   - task: "FantasyData ingestion via Playwright + APScheduler 8am"
 ##     implemented: true
-##     working: true
+##     working: false
 ##     file: "/app/backend/server.py"
-##     stuck_count: 0
+##     stuck_count: 1
 ##     priority: "high"
 ##     needs_retesting: false
 ##     status_history:
