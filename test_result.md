@@ -246,15 +246,18 @@
 ##       -comment: "Summarizes selected weeks: averages, totals, last games list."
 ##   - task: "Data Table dashboard with CSV/JSON uploader and filters/sorting"
 ##     implemented: true
-##     working: true
+##     working: false
 ##     file: "/app/frontend/src/components/DataTableDashboard.js"
-##     stuck_count: 0
+##     stuck_count: 1
 ##     priority: "high"
 ##     needs_retesting: true
 ##     status_history:
 ##       -working: true
 ##       -agent: "main"
-##       -comment: "Added new /data route and Data Table tab. Supports CSV/JSON upload, localStorage persistence, dropdown filters (Season/Week/Pos/Team), sliders for FPTS and Snaps, and sortable headers." 
+##       -comment: "Added new /data route and Data Table tab. Supports CSV/JSON upload, localStorage persistence, dropdown filters (Season/Week/Pos/Team), sliders for FPTS and Snaps, and sortable headers."
+##       -working: false
+##       -agent: "user"
+##       -comment: "No data is loaded in the Data Table. Playwright ingestion appears not to be working from user's perspective."
 ##   - task: "Updated App.js routing to include Data Table"
 ##     implemented: true
 ##     working: true
