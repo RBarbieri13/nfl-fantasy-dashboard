@@ -1,2 +1,21 @@
-/* keep existing css from CRA reset; small table tweaks */
-.table-sticky thead th { position: sticky; top: 0; background: #f8fafc; }
+/* Base table aesthetics to match requested look */
+.table-sticky thead th { position: sticky; top: 0; background: #fff; }
+
+/* Soft grid separators */
+.table-grid td, .table-grid th {
+  border-bottom: 1px solid #E5E7EB; /* gray-200 */
+}
+
+/* Header font & alignment */
+.table-header th {
+  font-weight: 600;
+  color: #374151; /* gray-700 */
+  background: #FFFFFF;
+}
+
+/* Body row zebra */
+.table-body tr:nth-child(odd) td { background: #FFFFFF; }
+.table-body tr:nth-child(even) td { background: #F9FAFB; }
+
+/* Center text utility */
+.text-center { text-align: center; }
