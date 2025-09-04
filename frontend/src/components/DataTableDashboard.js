@@ -8,33 +8,33 @@ const nf = (v) => (v === null || v === undefined || v === "" ? "" : Number(v).to
 
 // Column config for display and mapping
 const COLUMN_DEFS = [
-  { key: "Player", label: "Player", width: "min-w-[180px]" },
-  { key: "Pos", label: "Pos" },
-  { key: "Season", label: "Season" },
-  { key: "Week", label: "Week" },
-  { key: "DATE", label: "Date" },
-  { key: "TEAM", label: "Team" },
-  { key: "OPP", label: "Opp" },
-  { key: "FPTS", label: "FPTS" },
-  { key: "Snaps", label: "Snaps" },
+  { key: "Player", label: "Player", width: "min-w-[200px]", align: "left" },
+  { key: "Pos", label: "Pos", align: "center" },
+  { key: "Season", label: "Season", align: "center" },
+  { key: "Week", label: "Week", align: "center" },
+  { key: "DATE", label: "Date", align: "center" },
+  { key: "TEAM", label: "Team", align: "left" },
+  { key: "OPP", label: "Opp", align: "center" },
+  { key: "FPTS", label: "FPTS", align: "center" },
+  { key: "Snaps", label: "Snaps", align: "center" },
   // Rushing
-  { key: "RushAtt", label: "Rush Att" },
-  { key: "RushYds", label: "Rush Yds" },
-  { key: "RushTD", label: "Rush TD" },
+  { key: "RushAtt", label: "Rush Att", align: "center" },
+  { key: "RushYds", label: "Rush Yds", align: "center" },
+  { key: "RushTD", label: "Rush TD", align: "center" },
   // Receiving
-  { key: "Tgt", label: "Targets" },
-  { key: "Rec", label: "Rec" },
-  { key: "RecYds", label: "Rec Yds" },
-  { key: "RecTD", label: "Rec TD" },
+  { key: "Tgt", label: "Targets", align: "center" },
+  { key: "Rec", label: "Rec", align: "center" },
+  { key: "RecYds", label: "Rec Yds", align: "center" },
+  { key: "RecTD", label: "Rec TD", align: "center" },
   // Passing
-  { key: "PassAtt", label: "Pass Att" },
-  { key: "PassYds", label: "Pass Yds" },
-  { key: "PassTD", label: "Pass TD" },
-  { key: "INT", label: "INT" },
+  { key: "PassAtt", label: "Pass Att", align: "center" },
+  { key: "PassYds", label: "Pass Yds", align: "center" },
+  { key: "PassTD", label: "Pass TD", align: "center" },
+  { key: "INT", label: "INT", align: "center" },
   // DFS
-  { key: "DKSalary", label: "DK Salary" },
-  { key: "DKProj", label: "DK Proj" },
-  { key: "slate_name", label: "Slate" },
+  { key: "DKSalary", label: "DK Salary", align: "center" },
+  { key: "DKProj", label: "DK Proj", align: "center" },
+  { key: "slate_name", label: "Slate", align: "left" },
 ];
 
 const LOCAL_KEY = "ff-data-table-v1";
