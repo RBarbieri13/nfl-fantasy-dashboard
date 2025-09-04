@@ -276,10 +276,10 @@
 
 ## test_plan:
 ##   current_focus:
-##     - "Install Playwright browsers and verify /api/ingest/run works for 2025 Wk1 (DFS only expected)"
-##     - "Run /api/ingest/run for 2024 Wk1 (leaders+snaps+DFS) and confirm upserts"
-##     - "Check /api/ingest/status shows new runs; validate /api/data/aggregate returns items"
-##   stuck_tasks: []
+##     - "Bootstrap Full Data Ingestion Process"
+##     - "Comprehensive Draft Prep API Endpoints"
+##   stuck_tasks:
+##     - "Comprehensive Draft Prep API Endpoints"
 ##   test_all: false
 ##   test_priority: "high_first"
 
