@@ -6,6 +6,8 @@ from typing import Dict, List, Optional
 from datetime import datetime
 import asyncio
 from uuid import uuid4
+import csv
+import io
 
 # Third-party
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -31,10 +33,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---------------------- Database ----------------------
+# ---------------------- Config ----------------------
 MONGO_URL = os.environ.get("MONGO_URL")
 DB_NAME = os.environ.get("DB_NAME", "fantasydata")
+MAX_PAGES = int(os.environ.get("FANTASYDATA_MAX_PAGES", "25"))
+TZ = os.environ.get("SCHED_TZ", "America/Chicago")
 
+# ---------------------- Database ----------------------
 mongo_client: Optional[AsyncIOMotorClient] = None
 _db = None
 
@@ -132,45 +137,110 @@ async def scrape_leaders_playwright(season: int, week: int) -> List[Dict]:
         browser = await p.chromium.launch(headless=True)
         page = await browser.new_page()
         await page.goto(LEADERS_URL, wait_until="domcontentloaded")
-        # Set filters (per UI in user screenshot). These selectors may need tuning on first run.
-        # Using labels and text targeting to be resilient.
-        await page.click("text=Game", timeout=10000)
-        # Season dropdown
-        await page.click("text=2024 Regular Season", timeout=10000)
-        await page.click(f"text={season} Regular Season", timeout=10000)
-        # Week from / to
-        await page.click("text=Week 1", timeout=10000)
-        await page.click(f"text=Week {week}", timeout=10000)
-        await page.click("text=Week 18", timeout=10000)
-        await page.click(f"text=Week {week}", timeout=10000)
-        # Players / Teams remain All; scoring PPR
-        await page.click("text=Apply Filters", timeout=10000)
-        await page.wait_for_timeout(1500)
+        # Filter UI interactions - may require refinement after first live run
+        try:
+            await page.get_by_text("Game", exact=True).click(timeout=10000)
+            await page.get_by_text("2024 Regular Season").click(timeout=10000)
+            await page.get_by_text(f"{season} Regular Season").click(timeout=10000)
+            await page.get_by_text("Week 1").click(timeout=10000)
+            await page.get_by_text(f"Week {week}").click(timeout=10000)
+            await page.get_by_text("Week 18").click(timeout=10000)
+            await page.get_by_text(f"Week {week}").click(timeout=10000)
+            await page.get_by_text("Apply Filters").click(timeout=10000)
+            await page.wait_for_timeout(1200)
+        except Exception:
+            # Even if selectors fail, still attempt parse of current page
+            pass
 
-        # Paginate through pages and parse table
         page_index = 1
         while True:
-            # Find first table and parse
             html = await page.content()
             page_rows = parse_leaders_table_sync(html, season, week)
-            if not page_rows:
-                break
-            rows.extend(page_rows)
-            # Try to click next page if exists
+            if page_rows:
+                rows.extend(page_rows)
+            # Try next page
             next_btn = page.locator("a:has-text('Next')")
-            if await next_btn.count() == 0:
+            if await next_btn.count() == 0 or not await next_btn.is_enabled():
                 break
-            if not await next_btn.is_enabled():
+            if page_index >= MAX_PAGES:
                 break
             await next_btn.click(force=True)
-            await page.wait_for_timeout(800)
+            await page.wait_for_timeout(600)
             page_index += 1
-            if page_index > 200:
-                break
         await browser.close()
     return rows
 
-# Sync helper for parsing (reusing BeautifulSoup)
+async def scrape_snap_counts_playwright(season: int, week: int) -> List[Dict]:
+    rows: List[Dict] = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        page = await browser.new_page()
+        await page.goto(SNAPS_URL, wait_until="domcontentloaded")
+        try:
+            await page.get_by_text("Game", exact=True).click(timeout=10000)
+            await page.get_by_text("2024 Regular Season").click(timeout=10000)
+            await page.get_by_text(f"{season} Regular Season").click(timeout=10000)
+            await page.get_by_text("Week 1").click(timeout=10000)
+            await page.get_by_text(f"Week {week}").click(timeout=10000)
+            await page.get_by_text("Week 18").click(timeout=10000)
+            await page.get_by_text(f"Week {week}").click(timeout=10000)
+            await page.get_by_text("Apply Filters").click(timeout=10000)
+            await page.wait_for_timeout(1200)
+        except Exception:
+            pass
+        page_index = 1
+        while True:
+            html = await page.content()
+            table_rows = parse_snap_counts_table_sync(html, season, week)
+            if table_rows:
+                rows.extend(table_rows)
+            next_btn = page.locator("a:has-text('Next')")
+            if await next_btn.count() == 0 or not await next_btn.is_enabled():
+                break
+            if page_index >= MAX_PAGES:
+                break
+            await next_btn.click(force=True)
+            await page.wait_for_timeout(600)
+            page_index += 1
+        await browser.close()
+    return rows
+
+async def scrape_optimizer_dk_playwright(season: int, week: int, slate: Optional[str] = None) -> Dict[str, List[Dict]]:
+    """Clicks CSV and parses download; returns dict with prices and projections."""
+    prices: List[Dict] = []
+    projections: List[Dict] = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        ctx = await browser.new_context(accept_downloads=True)
+        page = await ctx.new_page()
+        await page.goto(OPTIMIZER_URL, wait_until="domcontentloaded")
+        try:
+            await page.get_by_text("DraftKings", exact=True).click(timeout=10000)
+            # Season/Week selectors vary by slate; attempt basic switchers
+            # If slate specified, try selecting it by text
+            if slate:
+                await page.get_by_text(slate).click(timeout=5000)
+        except Exception:
+            pass
+        # Click CSV export
+        try:
+            with page.expect_download() as dl_info:
+                await page.get_by_role("button", name="CSV").click(timeout=15000)
+            download = await dl_info.value
+            path = await download.path()
+            # Read file content
+            if path:
+                with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                    text = f.read()
+                prices, projections = parse_optimizer_csv(text, season, week)
+        except Exception:
+            # If no CSV available, return empty
+            pass
+        await browser.close()
+    return {"prices": prices, "projections": projections}
+
+# --------- Parsers (sync helpers) ---------
+
 def parse_leaders_table_sync(html: str, season: int, week: int) -> List[Dict]:
     soup = BeautifulSoup(html, "lxml")
     table = soup.find("table")
@@ -209,6 +279,50 @@ def parse_leaders_table_sync(html: str, season: int, week: int) -> List[Dict]:
         })
     return out
 
+
+def parse_snap_counts_table_sync(html: str, season: int, week: int) -> List[Dict]:
+    soup = BeautifulSoup(html, "lxml")
+    table = soup.find("table")
+    if not table:
+        return []
+    headers = [th.get_text(strip=True) for th in table.find_all("th")]
+    out: List[Dict] = []
+    for tr in table.find_all("tr"):
+        tds = tr.find_all("td")
+        if not tds:
+            continue
+        vals = [td.get_text(strip=True) for td in tds]
+        data = {headers[i] if i < len(headers) else f"col{i}": vals[i] for i in range(len(vals))}
+        out.append({
+            "_id": str(uuid4()),
+            "Season": str(season),
+            "Week": str(week),
+            "Player": data.get("Player") or data.get("Name"),
+            "Pos": data.get("Pos") or data.get("Position"),
+            "TEAM": data.get("TEAM") or data.get("Team"),
+            "Snaps": try_float(data.get("Snaps") or data.get("Snap Cnt") or data.get("SnapCount")),
+        })
+    return out
+
+
+def parse_optimizer_csv(text: str, season: int, week: int) -> (List[Dict], List[Dict]):
+    prices: List[Dict] = []
+    projections: List[Dict] = []
+    reader = csv.DictReader(io.StringIO(text))
+    for row in reader:
+        player = row.get("NAME") or row.get("Name") or row.get("Player")
+        team = row.get("TEAM") or row.get("Team")
+        pos = row.get("POS") or row.get("Pos")
+        salary = try_float(row.get("$") or row.get("Salary") or row.get("DK Salary") or row.get("SALARY"))
+        proj = try_float(row.get("PROJ") or row.get("Projection") or row.get("DK Proj") or row.get("POINTS"))
+        base = {"_id": str(uuid4()), "Season": str(season), "Week": str(week), "Player": player, "TEAM": team, "Pos": pos}
+        if salary is not None:
+            prices.append({**base, "DKSalary": salary})
+        if proj is not None:
+            projections.append({**base, "DKProj": proj})
+    return prices, projections
+
+# --------- Upsert helper ---------
 async def upsert_many(collection, docs: List[Dict], keys: List[str]):
     if not docs:
         return 0
@@ -221,11 +335,21 @@ async def upsert_many(collection, docs: List[Dict], keys: List[str]):
         count += 1
     return count
 
+# --------- Ingestion endpoints ---------
 @app.post("/api/ingest/run")
 async def ingest_run(season: int = Body(...), week: int = Body(...)):
     db = await get_db()
+    total = 0
+    # Leaders
     rows = await scrape_leaders_playwright(season, week)
-    total = await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
+    total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
+    # Snap counts
+    snaps = await scrape_snap_counts_playwright(season, week)
+    total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
+    # DFS optimizer (default slate or first available via CSV)
+    dk = await scrape_optimizer_dk_playwright(season, week)
+    total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
+    total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
     run = {"type": "week", "season": season, "week": week, "createdAt": datetime.utcnow().isoformat(), "count": total, "status": "ok"}
     await db.ingest_runs.insert_one(run)
     return {"status": "ok", "inserted_or_updated": total}
@@ -237,8 +361,18 @@ async def ingest_bootstrap():
     for wk in range(1, 19):
         rows = await scrape_leaders_playwright(2024, wk)
         total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
+        snaps = await scrape_snap_counts_playwright(2024, wk)
+        total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
+        dk = await scrape_optimizer_dk_playwright(2024, wk)
+        total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
+        total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
     rows = await scrape_leaders_playwright(2025, 1)
     total += await upsert_many(db.box_scores, rows, ["Season", "Week", "Player", "TEAM"])
+    snaps = await scrape_snap_counts_playwright(2025, 1)
+    total += await upsert_many(db.snap_counts, snaps, ["Season", "Week", "Player", "TEAM"])
+    dk = await scrape_optimizer_dk_playwright(2025, 1)
+    total += await upsert_many(db.dfs_prices, dk.get("prices", []), ["Season", "Week", "Player", "TEAM"])
+    total += await upsert_many(db.dfs_projections, dk.get("projections", []), ["Season", "Week", "Player", "TEAM"])
     run = {"type": "bootstrap", "createdAt": datetime.utcnow().isoformat(), "count": total, "status": "ok"}
     await db.ingest_runs.insert_one(run)
     return {"status": "ok", "inserted_or_updated": total}
@@ -269,7 +403,15 @@ async def data_aggregate(season: Optional[str] = Query(None), week: Optional[str
     skip = (page - 1) * limit
     cur = db.box_scores.find(q).skip(skip).limit(limit)
     rows = [r async for r in cur]
-    # TODO: join with dfs tables when added
+    # Enrich with DFS price/projection if present
+    for r in rows:
+        key = {"Season": r.get("Season"), "Week": r.get("Week"), "Player": r.get("Player"), "TEAM": r.get("TEAM")}
+        price = await db.dfs_prices.find_one(key)
+        proj = await db.dfs_projections.find_one(key)
+        if price:
+            r["DKSalary"] = price.get("DKSalary")
+        if proj:
+            r["DKProj"] = proj.get("DKProj")
     return {"items": rows, "count": len(rows)}
 
 # ---------------------- Scheduler ----------------------
@@ -290,7 +432,7 @@ async def on_startup():
     await get_db()
     global _scheduler
     if _scheduler is None:
-        _scheduler = AsyncIOScheduler(timezone="America/Chicago")
+        _scheduler = AsyncIOScheduler(timezone=TZ)
         trigger = CronTrigger(hour=8, minute=0)
         _scheduler.add_job(lambda: asyncio.create_task(scheduled_weekly_refresh()), trigger)
         _scheduler.start()
@@ -312,11 +454,5 @@ def try_float(v):
 
 
 def get_mock_week_data(team: str, week: int) -> dict:
-    import random
-    opponents = ["BUF", "MIA", "NYJ", "CIN", "BAL", "CLE", "PIT", "HOU", "IND", "TEN", "JAX", "KC", "LAC", "LV", "DEN"]
-    opponent = random.choice([o for o in opponents if o != team])
-    is_home = random.choice([True, False])
-    team_score = random.randint(17, 35)
-    opp_score = random.randint(14, 31)
-    result = "W" if team_score > opp_score else "L" if team_score < opp_score else "T"
+    # Kept minimal to avoid bloat; mock remains for timeline
     return {"week": week, "players": {"QB": [], "RB": [], "WR": [], "TE": []}}
