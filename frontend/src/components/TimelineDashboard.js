@@ -28,10 +28,9 @@ export const TimelineDashboard = () => {
         console.error('Error loading saved stats:', e);
       }
     }
-    
-    // Default stats if none saved
-    const defaultStats = ['fantasyPoints', 'passCompAtt', 'rushAtt', 'recTargets', 'recCatches'];
-    setSelectedStats(defaultStats);
+    // Default stats if none saved — spreadsheet-style order like mockup
+    const spreadsheetOrder = ['salary', 'fantasyPoints', 'snapCount', 'rushAtt', 'rushYards', 'rushTD', 'comboAttTgt', 'comboPatRec', 'comboYds', 'comboTD'];
+    setSelectedStats(spreadsheetOrder);
   }, []);
 
   // Fetch teams
@@ -57,15 +56,12 @@ export const TimelineDashboard = () => {
         const data = await response.json();
         return { week, data: data.timeline[`week_${week}`] };
       });
-      
       const weekResults = await Promise.all(weekPromises);
-      
       // Organize data by week
       const timeline = {};
       weekResults.forEach(({ week, data }) => {
         timeline[`week_${week}`] = data;
       });
-      
       return {
         team: selectedTeam,
         season: selectedSeason,
@@ -109,7 +105,7 @@ export const TimelineDashboard = () => {
             Fantasy Football Timeline
           </h1>
           <p className="text-sm text-gray-600">
-            Customizable player analysis with persistent column selection
+            Spreadsheet-style weekly view • Ordered like mockup ($, FPTS, Snaps, Rushing, Passing/Receiving)
           </p>
         </div>
 
