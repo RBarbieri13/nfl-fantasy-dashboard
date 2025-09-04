@@ -67,12 +67,12 @@ class IngestResponse(BaseModel):
 # Root endpoint
 @app.get("/api/")
 async def root_api():
-    return {"message": "Fantasy Football Draft Prep API", "status": "running"}
+    return {"message": "Timeline API running"}
 
 # Back-compat root (not used by frontend)
 @app.get("/")
 async def root_legacy():
-    return {"message": "Fantasy Football Draft Prep API", "status": "running"}
+    return {"message": "Timeline API running"}
 
 # Teams endpoint
 @app.get("/api/teams")
