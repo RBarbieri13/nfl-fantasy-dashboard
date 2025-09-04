@@ -594,7 +594,10 @@ class DraftPrepAPITester:
         print(f"Testing backend at: {API_BASE}")
         print(f"Test started at: {datetime.now().isoformat()}")
         
-        # Run test suites
+        # Run test suites - prioritizing the review request tests
+        self.test_backend_service_status()
+        self.test_ingestion_endpoints()
+        self.test_aggregation_endpoints()
         self.test_basic_endpoints()
         self.test_draft_prep_endpoints()
         self.test_existing_draft_prep()
