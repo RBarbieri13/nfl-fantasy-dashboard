@@ -273,41 +273,77 @@ async def scrape_optimizer_dk_playwright(season: int, week: int, slate: Optional
 # --------- Parsers (sync helpers) ---------
 
 def parse_leaders_table_sync(html: str, season: int, week: int) -> List[Dict]:
+    """Parse FantasyData leaders table by position-based indices rather than header labels.
+    This is more resilient to multi-row headers (RUSHING / PASSING / RECEIVING groups).
+    Expected order (based on screenshot):
+    0 Player | 1 Pos | 2 Year | 3 Week | 4 DATE | 5 TEAM | 6 OPP | 7 FPTS | 8 Snaps |
+    9 Rush ATT | 10 Rush YDS | 11 Rush TD | 12 ATT/TGT | 13 PAT/REC | 14 YDS | 15 TD
+    Some pages may omit Snaps; indices shift accordingly. We detect by presence of a currency/number in FPTS column.
+    """
     soup = BeautifulSoup(html, "lxml")
     table = soup.find("table")
     if not table:
         return []
-    headers = [th.get_text(strip=True) for th in table.find_all("th")]
     out: List[Dict] = []
     for tr in table.find_all("tr"):
         tds = tr.find_all("td")
-        if not tds:
+        if not tds or len(tds) < 10:
             continue
         vals = [td.get_text(strip=True) for td in tds]
-        data = {headers[i] if i < len(headers) else f"col{i}": vals[i] for i in range(len(vals))}
-        out.append({
+
+        def g(i):
+            return vals[i] if i < len(vals) else ""
+
+        # Try detect whether Snaps column exists at index 8 by checking that FPTS at index 7 looks numeric
+        # If g(7) is not numeric, shift by one (i.e., snaps missing)
+        def is_num(s):
+            try:
+                float(str(s).replace(",", ""))
+                return True
+            except:
+                return False
+        fpts_idx = 7
+        snaps_idx = 8
+        if not is_num(g(7)) and is_num(g(8)):
+            # Probably missing OPP or FPTS shifted; fallback to best guess
+            fpts_idx = 8
+            snaps_idx = 9
+
+        player_name = g(0)
+        # Sometimes first cell contains anchor; get inner text
+        if not player_name:
+            a = tds[0].find("a")
+            if a:
+                player_name = a.get_text(strip=True)
+
+        row = {
             "_id": str(uuid4()),
             "Season": str(season),
             "Week": str(week),
-            "Player": data.get("Player") or data.get("Name"),
-            "Pos": data.get("Pos") or data.get("Position"),
-            "DATE": data.get("DATE") or data.get("Date"),
-            "TEAM": data.get("TEAM") or data.get("Team"),
-            "OPP": data.get("OPP") or data.get("Opp"),
-            "FPTS": try_float(data.get("FPTS") or data.get("FPts")),
-            "Snaps": try_float(data.get("Snaps") or data.get("Snap Cnt") or data.get("SnapCount")),
-            "RushAtt": try_float(data.get("ATT") or data.get("RushAtt")),
-            "RushYds": try_float(data.get("YDS") or data.get("RushYds")),
-            "RushTD": try_float(data.get("TD") or data.get("RushTD")),
-            "Tgt": try_float(data.get("ATT / TGT") or data.get("Tgt")),
-            "Rec": try_float(data.get("PAT / REC") or data.get("Rec")),
-            "RecYds": try_float(data.get("YDS.1") or data.get("RecYds")),
-            "RecTD": try_float(data.get("TD.1") or data.get("RecTD")),
-            "PassAtt": try_float(data.get("ATT") or data.get("PassAtt")),
-            "PassYds": try_float(data.get("YDS") or data.get("PassYds")),
-            "PassTD": try_float(data.get("TD") or data.get("PassTD")),
-            "INT": try_float(data.get("INT")),
-        })
+            "Player": player_name or None,
+            "Pos": g(1) or None,
+            "DATE": g(4) or None,
+            "TEAM": g(5) or None,
+            "OPP": g(6) or None,
+            "FPTS": try_float(g(fpts_idx)),
+            "Snaps": try_float(g(snaps_idx)),
+            # Rushing
+            "RushAtt": try_float(g(snaps_idx + 1)),
+            "RushYds": try_float(g(snaps_idx + 2)),
+            "RushTD": try_float(g(snaps_idx + 3)),
+            # Passing/Receiving combined
+            "Tgt": try_float(g(snaps_idx + 4)),
+            "Rec": try_float(g(snaps_idx + 5)),
+            "RecYds": try_float(g(snaps_idx + 6)),
+            "RecTD": try_float(g(snaps_idx + 7)),
+            # For QBs, these two represent pass attempts/completions in earlier layout; keep placeholders
+            "PassAtt": try_float(g(snaps_idx + 4)),
+            "PassYds": try_float(g(snaps_idx + 6)),
+            "PassTD": try_float(g(snaps_idx + 7)),
+        }
+        # Basic validation: require Player and TEAM at least
+        if row["Player"] and row["TEAM"]:
+            out.append(row)
     return out
 
 
