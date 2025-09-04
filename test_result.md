@@ -139,6 +139,9 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "🎉 INGESTION SMOKE TESTS COMPLETE - 100% SUCCESS! Fixed critical MongoDB ObjectId serialization bug and Playwright browser installation. All requested tests passing: 1) POST /api/ingest/run {season:2025,week:1} → 104 records (DFS capture working), 2) GET /api/ingest/status → shows 2025/1 run logged, 3) POST /api/ingest/run {season:2024,week:1} → 104 records (>=0 ✓), 4) GET /api/ingest/status → both runs visible, 5) GET /api/data/aggregate?season=2024&week=1 → returns items array. Playwright browsers installed, MongoDB upsert logic fixed (excluded _id from updates), ObjectId serialization resolved. Runtime: ~60s per ingestion as expected. Backend fully functional for FantasyData scraping."
+##       -working: false
+##       -agent: "testing"
+##       -comment: "❌ CRITICAL DATA QUALITY ISSUE RE-CONFIRMED: Latest focused testing shows ingestion infrastructure works perfectly (POST /api/ingest/run processes 100 records in 42.7s), but scraped data is completely unusable. All critical fields are NULL: Player names=NULL, TEAM values are meaningless numbers (0,1,2), FPTS=NULL, Snaps=NULL. Only PassTD/RushTD contain values. This means FantasyData website HTML structure has fundamentally changed since implementation. The parse_leaders_table_sync() function needs complete rewrite with updated CSS selectors. Backend APIs work but return unusable data, causing Data Table UI to appear empty. This is a high-priority scraping logic fix, not a frontend issue."
 ##   - task: "Draft Prep API: GET/POST /api/draftprep (Mongo)"
 ##     implemented: true
 ##     working: true
