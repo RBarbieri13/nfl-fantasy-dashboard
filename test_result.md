@@ -121,9 +121,9 @@
 ##       -comment: "✅ VERIFIED: Teams, seasons, and timeline endpoints working correctly. Timeline returns proper player data structure with QB/RB/WR/TE positions. Mock data fallback functioning as expected."
 ##   - task: "FantasyData ingestion via authenticated scraping + APScheduler 8am"
 ##     implemented: true
-##     working: true
+##     working: false
 ##     file: "/app/backend/server.py"
-##     stuck_count: 0
+##     stuck_count: 1
 ##     priority: "high"
 ##     needs_retesting: false
 ##     status_history:
@@ -133,6 +133,9 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "✅ VERIFIED: All ingestion endpoints working correctly. /api/ingest/status returns runs array (empty as expected). /api/ingest/run and /api/ingest/bootstrap properly handle FantasyData auth failure with expected error message 'FantasyData credentials missing'. Backend service running on 0.0.0.0:8001, MongoDB connected, APScheduler startup successful (no crashes). All /api/data/aggregate endpoints working with proper filtering (season/week/pos/team/min_fpts/max_fpts/min_snaps/max_snaps). Core functionality verified - ready for FantasyData credentials configuration."
+##       -working: false
+##       -agent: "testing"
+##       -comment: "❌ CRITICAL ISSUE FOUND: FantasyData login URL (https://fantasydata.com/account/login) returns HTTP 404 - login page doesn't exist. However, discovered that FantasyData leaders page (https://fantasydata.com/nfl/fantasy-football-leaders) is accessible WITHOUT authentication and contains real player data (tested: Lamar Jackson 430.4 FPTS, Ja'Marr Chase 403.0 FPTS, etc.). The backend code needs to be updated to remove authentication and scrape directly from the public leaders page. Current error: 'FantasyData login page unavailable' - this is accurate since the login URL is invalid."
 ##   - task: "Draft Prep API: GET/POST /api/draftprep (Mongo)"
 ##     implemented: true
 ##     working: true
