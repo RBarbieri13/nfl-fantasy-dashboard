@@ -65,13 +65,18 @@ class IngestResponse(BaseModel):
     message: str = ""
 
 # Root endpoint
+@app.get("/api/")
+async def root_api():
+    return {"message": "Fantasy Football Draft Prep API", "status": "running"}
+
+# Back-compat root (not used by frontend)
 @app.get("/")
-async def root():
+async def root_legacy():
     return {"message": "Fantasy Football Draft Prep API", "status": "running"}
 
 # Teams endpoint
-@app.get("/teams")
-async def get_teams():
+@app.get("/api/teams")
+async def get_teams_api():
     teams = [
         "ATL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB",
         "HOU", "IND", "JAX", "KC", "LV", "LAC", "LAR", "MIA", "MIN", "NE",
