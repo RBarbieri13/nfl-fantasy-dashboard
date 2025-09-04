@@ -587,6 +587,169 @@ class DraftPrepAPITester:
         except Exception as e:
             self.log_test("Values Data Quality Check", False, f"Error: {str(e)}")
 
+    def test_review_request_specific(self):
+        """Test specific review request: Re-run ingestion for a small sample to verify parsing works now"""
+        print("\n=== REVIEW REQUEST SPECIFIC TESTS ===")
+        print("Testing: Re-run ingestion for a small sample to verify parsing works now")
+        
+        # Step 1: POST /api/ingest/run {season: 2024, week: 1} and await completion (<=120s timeout)
+        print("\n1) POST /api/ingest/run {season: 2024, week: 1} - awaiting completion...")
+        try:
+            payload = {"season": 2024, "week": 1}
+            response = requests.post(f"{API_BASE}/ingest/run", 
+                                   json=payload, 
+                                   timeout=120,  # 120s timeout as specified
+                                   headers={"Content-Type": "application/json"})
+            
+            if response.status_code == 200:
+                data = response.json()
+                records_processed = data.get('inserted_or_updated', 0)
+                self.log_test("Step 1: Ingestion Run 2024/Week 1", True, 
+                            f"✅ Completed successfully. Records processed: {records_processed}")
+                print(f"   ✅ Ingestion completed: {records_processed} records processed")
+            else:
+                self.log_test("Step 1: Ingestion Run 2024/Week 1", False, 
+                            f"❌ HTTP {response.status_code}: {response.text}")
+                print(f"   ❌ Ingestion failed: HTTP {response.status_code}")
+                return  # Skip remaining tests if ingestion fails
+                
+        except requests.exceptions.Timeout:
+            self.log_test("Step 1: Ingestion Run 2024/Week 1", False, 
+                        "❌ Request timed out after 120s")
+            print("   ❌ Ingestion timed out after 120s")
+            return
+        except Exception as e:
+            self.log_test("Step 1: Ingestion Run 2024/Week 1", False, f"❌ Error: {str(e)}")
+            print(f"   ❌ Ingestion error: {str(e)}")
+            return
+        
+        # Step 2: GET /api/data/aggregate?season=2024&week=1&limit=10 and verify Player, TEAM, FPTS are populated
+        print("\n2) GET /api/data/aggregate?season=2024&week=1&limit=10 - verifying data quality...")
+        try:
+            response = requests.get(f"{API_BASE}/data/aggregate?season=2024&week=1&limit=10", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                items = data.get("items", [])
+                
+                if not items:
+                    self.log_test("Step 2: Data Quality Check 2024/Week 1", False, 
+                                "❌ No items returned from aggregate endpoint")
+                    print("   ❌ No data returned")
+                    return
+                
+                # Check data quality - verify Player, TEAM, FPTS are populated (non-null)
+                populated_count = 0
+                sample_rows = []
+                
+                for item in items[:5]:  # Check first 5 items
+                    player = item.get("Player")
+                    team = item.get("TEAM") 
+                    fpts = item.get("FPTS")
+                    pos = item.get("Pos")
+                    snaps = item.get("Snaps")
+                    rush_yds = item.get("RushYds")
+                    rec = item.get("Rec")
+                    pass_td = item.get("PassTD")
+                    
+                    # Count items with non-null Player, TEAM, and FPTS
+                    if player and team and fpts is not None:
+                        populated_count += 1
+                    
+                    # Collect sample data for display
+                    sample_rows.append({
+                        "Player": player or "NULL",
+                        "TEAM": team or "NULL", 
+                        "Pos": pos or "NULL",
+                        "FPTS": fpts if fpts is not None else "NULL",
+                        "Snaps": snaps if snaps is not None else "NULL",
+                        "RushYds": rush_yds if rush_yds is not None else "NULL",
+                        "Rec": rec if rec is not None else "NULL",
+                        "PassTD": pass_td if pass_td is not None else "NULL"
+                    })
+                
+                # Test passes if at least some items have populated data
+                data_quality_ok = populated_count > 0
+                
+                self.log_test("Step 2: Data Quality Check 2024/Week 1", data_quality_ok, 
+                            f"{'✅' if data_quality_ok else '❌'} {populated_count}/{len(items)} items have populated Player/TEAM/FPTS")
+                
+                print(f"   {'✅' if data_quality_ok else '❌'} Data quality: {populated_count}/{len(items)} items with populated core fields")
+                print(f"   📊 Total items returned: {len(items)}")
+                print("   📋 Sample rows (Player, TEAM, Pos, FPTS, Snaps, RushYds, Rec, PassTD):")
+                for i, row in enumerate(sample_rows[:3]):
+                    print(f"      Row {i+1}: {row['Player']}, {row['TEAM']}, {row['Pos']}, {row['FPTS']}, {row['Snaps']}, {row['RushYds']}, {row['Rec']}, {row['PassTD']}")
+                
+            else:
+                self.log_test("Step 2: Data Quality Check 2024/Week 1", False, 
+                            f"❌ HTTP {response.status_code}: {response.text}")
+                print(f"   ❌ Aggregate endpoint failed: HTTP {response.status_code}")
+                return
+                
+        except Exception as e:
+            self.log_test("Step 2: Data Quality Check 2024/Week 1", False, f"❌ Error: {str(e)}")
+            print(f"   ❌ Data quality check error: {str(e)}")
+            return
+        
+        # Step 3: If successful, GET /api/data/aggregate?season=2025&week=1&limit=10 to check DFS joining still OK
+        print("\n3) GET /api/data/aggregate?season=2025&week=1&limit=10 - checking DFS joining...")
+        try:
+            response = requests.get(f"{API_BASE}/data/aggregate?season=2025&week=1&limit=10", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                items = data.get("items", [])
+                
+                # DFS data can be missing - that's OK
+                dfs_count = 0
+                for item in items[:5]:
+                    dk_salary = item.get("DKSalary")
+                    dk_proj = item.get("DKProj")
+                    if dk_salary is not None or dk_proj is not None:
+                        dfs_count += 1
+                
+                self.log_test("Step 3: DFS Data Check 2025/Week 1", True, 
+                            f"✅ Endpoint accessible. {len(items)} items returned, {dfs_count} with DFS data (can be missing)")
+                print(f"   ✅ DFS check: {len(items)} items returned, {dfs_count} with DFS data")
+                
+            else:
+                self.log_test("Step 3: DFS Data Check 2025/Week 1", False, 
+                            f"❌ HTTP {response.status_code}: {response.text}")
+                print(f"   ❌ DFS check failed: HTTP {response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Step 3: DFS Data Check 2025/Week 1", False, f"❌ Error: {str(e)}")
+            print(f"   ❌ DFS check error: {str(e)}")
+        
+        # Step 4: Summary with counts and sample rows
+        print("\n4) Summary and Data Table confirmation...")
+        try:
+            # Get final counts for both seasons
+            response_2024 = requests.get(f"{API_BASE}/data/aggregate?season=2024&week=1", timeout=10)
+            response_2025 = requests.get(f"{API_BASE}/data/aggregate?season=2025&week=1", timeout=10)
+            
+            count_2024 = 0
+            count_2025 = 0
+            
+            if response_2024.status_code == 200:
+                count_2024 = response_2024.json().get("count", 0)
+            
+            if response_2025.status_code == 200:
+                count_2025 = response_2025.json().get("count", 0)
+            
+            # Final assessment
+            data_table_ready = count_2024 > 0 and populated_count > 0
+            
+            self.log_test("Step 4: Data Table Readiness", data_table_ready, 
+                        f"{'✅' if data_table_ready else '❌'} 2024/Week 1: {count_2024} records, 2025/Week 1: {count_2025} records")
+            
+            print(f"   📊 Final counts - 2024/Week 1: {count_2024} records, 2025/Week 1: {count_2025} records")
+            print(f"   {'✅' if data_table_ready else '❌'} Data Table should {'now show data' if data_table_ready else 'still appear empty'} in Database mode")
+            
+        except Exception as e:
+            self.log_test("Step 4: Summary Generation", False, f"❌ Error: {str(e)}")
+            print(f"   ❌ Summary error: {str(e)}")
+
     def run_all_tests(self):
         """Run comprehensive test suite"""
         print("🏈 Fantasy Football Draft Prep API Testing Suite")
@@ -594,7 +757,10 @@ class DraftPrepAPITester:
         print(f"Testing backend at: {API_BASE}")
         print(f"Test started at: {datetime.now().isoformat()}")
         
-        # Run test suites - prioritizing the review request tests
+        # Run REVIEW REQUEST SPECIFIC TESTS FIRST
+        self.test_review_request_specific()
+        
+        # Run other test suites
         self.test_backend_service_status()
         self.test_ingestion_endpoints()
         self.test_aggregation_endpoints()
