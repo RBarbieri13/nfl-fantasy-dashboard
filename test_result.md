@@ -263,7 +263,8 @@
 ##     - "Verify Player Quick Card opens from any player row and closes reliably"
 ##     - "Draft Prep: Import flow parses H2/H3, populates League Hub (lineup defaults), Draft Board (keepers), Remaining Picks"
 ##     - "Draft Prep: Ensure GET/POST /api/draftprep persists and re-hydrates after refresh"
-##   stuck_tasks: []
+##   stuck_tasks: 
+##     - "FantasyData ingestion via authenticated scraping + APScheduler 8am"
 ##   test_all: false
 ##   test_priority: "high_first"
 
