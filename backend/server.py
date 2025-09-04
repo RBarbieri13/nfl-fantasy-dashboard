@@ -178,14 +178,23 @@ async def run_ingestion(request: IngestRequest):
                 "Player": record["Player"]
             }
             
-            result = await collection.replace_one(
-                filter_query,
-                record,
-                upsert=True
-            )
+            # Check if record exists
+            existing = await collection.find_one(filter_query)
             
-            if result.upserted_id or result.modified_count > 0:
-                inserted_count += 1
+            if existing:
+                # Update existing record (exclude _id from update)
+                update_data = {k: v for k, v in record.items() if k != "_id"}
+                result = await collection.update_one(
+                    filter_query,
+                    {"$set": update_data}
+                )
+                if result.modified_count > 0:
+                    inserted_count += 1
+            else:
+                # Insert new record
+                result = await collection.insert_one(record)
+                if result.inserted_id:
+                    inserted_count += 1
         
         # Log the ingestion run
         run_log = {
