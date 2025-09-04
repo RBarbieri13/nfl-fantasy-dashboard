@@ -119,6 +119,17 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "✅ VERIFIED: Teams, seasons, and timeline endpoints working correctly. Timeline returns proper player data structure with QB/RB/WR/TE positions. Mock data fallback functioning as expected."
+##   - task: "FantasyData ingestion via authenticated scraping + APScheduler 8am"
+##     implemented: true
+##     working: false
+##     file: "/app/backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       -working: false
+##       -agent: "main"
+##       -comment: "Added httpx+BS4 scraper stubs, /api/ingest/* endpoints, Mongo collections, and AsyncIO scheduler at 8:00 America/Chicago. Needs verification of FantasyData login flow and table parsing on deployed environment."
 ##   - task: "Draft Prep API: GET/POST /api/draftprep (Mongo)"
 ##     implemented: true
 ##     working: true
