@@ -3,12 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 import os
 from dotenv import load_dotenv
 from typing import Dict
+from datetime import datetime
+import httpx
 
 load_dotenv()
 
 app = FastAPI(title="Fantasy Football Timeline API")
 
-# CORS configuration (keep permissive for now; can restrict later)
+# CORS configuration
 origins = os.getenv("CORS_ORIGINS", "*").split(",")
 app.add_middleware(
     CORSMiddleware,
@@ -18,12 +20,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
+RAPIDAPI_HOST = "tank01-nfl-live-in-game-real-time-statistics-nfl.p.rapidapi.com"
+RAPIDAPI_BASE = f"https://{RAPIDAPI_HOST}"
+
 # Health
 @app.get("/api/")
 async def root():
-    return {"message": "Timeline API running", "status": "ok"}
+    return {"message": "Timeline API running", "status": "ok", "ts": datetime.utcnow().isoformat()}
 
-# Seasons (static for now)
+# Seasons (static)
 @app.get("/api/seasons")
 async def get_seasons():
     return {
@@ -33,7 +39,7 @@ async def get_seasons():
         ]
     }
 
-# Teams (static list)
+# Teams (static)
 @app.get("/api/teams")
 async def get_teams(season: str = "2024-regular"):
     teams = [
@@ -65,7 +71,7 @@ async def get_teams(season: str = "2024-regular"):
     teams.sort(key=lambda x: x.get("abbreviation", ""))
     return {"teams": teams}
 
-# Timeline (mock keeping UI functional)
+# Timeline mock (kept for UI)
 @app.get("/api/timeline")
 async def get_team_timeline(
     team: str = Query(..., description="Team abbreviation (e.g., ATL)"),
@@ -80,7 +86,7 @@ async def get_team_timeline(
         "timeline": {f"week_{center_week}": get_mock_week_data(team, center_week)},
     }
 
-# Week matchups (mock)
+# Week matchups mock
 @app.get("/api/week-matchups")
 async def get_week_matchups(
     team: str = Query(..., description="Team abbreviation"),
@@ -103,7 +109,46 @@ async def get_week_matchups(
         }
     return {"team": team, "season": season, "matchups": matchups}
 
-# Placeholder aggregate endpoint (kept for UI; returns empty until new API integrated)
+# Odds proxy (Tank01 via RapidAPI) — returns raw JSON body
+@app.get("/api/odds")
+async def get_odds(game_date: str | None = Query(None, description="YYYYMMDD"), game_id: str | None = Query(None)):
+    if not RAPIDAPI_KEY:
+        raise HTTPException(status_code=500, detail="RAPIDAPI_KEY not configured on server")
+    if not game_date and not game_id:
+        raise HTTPException(status_code=400, detail="Provide game_date (YYYYMMDD) or game_id (AWY@HOME_YYYYMMDD)")
+
+    url = f"{RAPIDAPI_BASE}/getNFLBettingOdds"
+    params = {}
+    if game_date:
+        params["gameDate"] = game_date
+    if game_id:
+        params["gameID"] = game_id
+
+    headers = {
+        "X-RapidAPI-Key": RAPIDAPI_KEY,
+        "X-RapidAPI-Host": RAPIDAPI_HOST,
+        "Accept": "application/json",
+    }
+
+    async with httpx.AsyncClient(timeout=30) as client:
+        try:
+            resp = await client.get(url, headers=headers, params=params)
+            resp.raise_for_status()
+            data = resp.json()
+            return {
+                "success": True,
+                "requested": {"game_date": game_date, "game_id": game_id},
+                "status": data.get("statusCode", resp.status_code),
+                "data": data.get("body", data),
+                "ts": datetime.utcnow().isoformat(),
+            }
+        except httpx.HTTPStatusError as e:
+            detail = e.response.text
+            raise HTTPException(status_code=e.response.status_code, detail=detail)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+
+# Placeholder aggregate endpoint
 @app.get("/api/data/aggregate")
 async def data_aggregate(
     season: str | None = Query(None),
