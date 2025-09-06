@@ -25,6 +25,15 @@ MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.getenv("DB_NAME", "test_database")
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*")
 
+# Tank01 RapidAPI Configuration
+RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
+# Tank01 NFL Fantasy Stats API host (may not have all endpoints we need)
+FANTASY_HOST = os.getenv("RAPIDAPI_FANTASY_HOST", "tank01-fantasy-stats.p.rapidapi.com")
+FANTASY_BASE = f"https://{FANTASY_HOST}"
+# Tank01 NFL Live In-Game Stats host (used for games/box scores)
+STATS_HOST = os.getenv("RAPIDAPI_STATS_HOST", "tank01-nfl-live-in-game-real-time-statistics-nfl.p.rapidapi.com")
+STATS_BASE = f"https://{STATS_HOST}"
+
 # FastAPI app
 app = FastAPI(title="Fantasy Football Draft Prep API", version="1.0.0")
 
