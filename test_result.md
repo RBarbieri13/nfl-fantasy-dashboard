@@ -51,9 +51,11 @@
 
 ## test_plan:
 ##   current_focus:
-##     - "Verify /api/odds works for 2024 Week 1 dates (game_date = 20240905..20240909)"
-##     - "Ensure health /api/ and /api/teams still respond"
-##   stuck_tasks: []
+##     - "Tank01 Fantasy Stats API endpoints - all returning 404 errors"
+##     - "Find correct Tank01 API endpoint names"
+##     - "Verify Tank01 API subscription and access"
+##   stuck_tasks: 
+##     - "Tank01 Fantasy Stats API endpoints"
 ##   test_all: false
 ##   test_priority: "high_first"
 
