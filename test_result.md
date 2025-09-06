@@ -13,9 +13,9 @@
 ## backend:
 ##   - task: "Add Tank01 RapidAPI odds proxy"
 ##     implemented: true
-##     working: true
+##     working: false
 ##     file: "/app/backend/server.py"
-##     stuck_count: 0
+##     stuck_count: 1
 ##     priority: "critical"
 ##     needs_retesting: false
 ##     status_history:
@@ -25,6 +25,20 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "✅ VERIFIED: /api/odds?game_date=20240905 returns complete betting odds data from Tank01 API. Response includes success=true, status=200, and comprehensive odds data for BAL@KC game with multiple sportsbooks (ballybet, bet365, betmgm, etc.). Health endpoint /api/ and teams endpoint /api/teams both responding correctly. RAPIDAPI_KEY is properly configured and working."
+##       -working: false
+##       -agent: "testing"
+##       -comment: "❌ CRITICAL: /api/odds endpoint no longer exists in current server.py. The endpoint was previously working but has been removed from the codebase. Only basic endpoints (/api/, /api/teams, /api/seasons) and Tank01 Fantasy Stats endpoints are present."
+##   - task: "Tank01 Fantasy Stats API endpoints"
+##     implemented: true
+##     working: false
+##     file: "/app/backend/server.py"
+##     stuck_count: 1
+##     priority: "high"
+##     needs_retesting: false
+##     status_history:
+##       -working: false
+##       -agent: "testing"
+##       -comment: "❌ CRITICAL: All Tank01 Fantasy Stats API endpoints failing with 404 'Endpoint does not exist' errors. Tested endpoints: /api/nfl/player-week (getNFLPlayerWeeklyStats), /api/nfl/snap-counts (getNFLSnapCounts), /api/nfl/dfs/salaries (getNFLDkSalaries), /api/nfl/dfs/projections (getNFLDkProjections). API key is valid (403 error with wrong key), but all endpoint names return 404. Tank01 API may have changed endpoint names or structure. /api/data/aggregate works but returns 0 items (no data populated)."
 
 ## frontend:
 ##   - task: "Data Table UI refresh"
