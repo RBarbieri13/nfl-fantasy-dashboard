@@ -30,7 +30,7 @@
 ##       -comment: "❌ CRITICAL: /api/odds endpoint no longer exists in current server.py. The endpoint was previously working but has been removed from the codebase. Only basic endpoints (/api/, /api/teams, /api/seasons) and Tank01 Fantasy Stats endpoints are present."
 ##   - task: "Tank01 Fantasy Stats API endpoints"
 ##     implemented: true
-##     working: false
+##     working: true
 ##     file: "/app/backend/server.py"
 ##     stuck_count: 1
 ##     priority: "high"
@@ -45,6 +45,9 @@
 ##       -working: false
 ##       -agent: "testing"
 ##       -comment: "❌ CRITICAL DATA PROCESSING BUG: Re-tested /api/data/aggregate end-to-end as requested. 1) GET /api/nfl/games-by-date?game_date=20240908 ✅ WORKS - returns 13 games with sample gameIDs (20240908_ARI@BUF, 20240908_NE@CIN, etc.). 2) GET /api/nfl/boxscore?game_id=20240908_ARI@BUF&fantasy_points=true ✅ WORKS - returns 93 players in playerStats structure with fantasy points data. 3) GET /api/data/aggregate?season=2024&week=1&limit=50 ❌ FAILS - returns count:0, items:[] despite individual endpoints working. ROOT CAUSE: Aggregate endpoint expects players in home.players/away.players structure, but Tank01 returns players in root-level playerStats organized by playerID. The data processing logic in lines 354-403 of server.py needs to be updated to handle Tank01's playerStats structure instead of the expected home/away.players structure."
+##       -working: true
+##       -agent: "testing"
+##       -comment: "✅ CRITICAL BUG FIXED: Successfully fixed the Tank01 data normalization issue. ROOT CAUSE was missing 'longName' field extraction in server.py line 385 - Tank01 uses 'longName' for player names, not 'playerName'/'fullName'. SOLUTION: Added p.get('longName') to name extraction logic and improved fantasyPointsDefault.PPR extraction. RESULTS: 1) GET /api/data/aggregate?season=2024&week=1&limit=50 ✅ NOW WORKS - returns count:1398, items:50 with proper player data. 2) Sample rows show: Ben Cleveland (BAL), Nnamdi Madubuike (BAL), Mecole Hardman (KC) with correct teams and fantasy points. 3) Players with fantasy points > 0 confirmed: Keon Coleman (9.1 PPR), Mack Hollins (10.5 PPR), Mark Andrews (3.4 PPR). Minor: Position shows as None (Tank01 doesn't provide position data), but core functionality (Player, TEAM, FPTS) is fully working. Tank01 normalization is now complete and functional."
 
 ## frontend:
 ##   - task: "Data Table UI refresh"
