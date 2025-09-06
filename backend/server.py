@@ -323,36 +323,84 @@ async def get_aggregate_data(
             games = games_resp.get("data", []) if isinstance(games_resp, dict) else []
         except Exception:
             games = []
-        # Extract gameIDs
-        game_ids = []
+        # Extract gameIDs + team abbreviations
+        game_infos = []
         for g in games:
             gid = g.get("gameID") or g.get("gameId") or g.get("game")
-            if not gid:
-                # Try compose from away/home/date if present
-                away = g.get("away") or g.get("awayTeam") or g.get("awayAbv")
-                home = g.get("home") or g.get("homeTeam") or g.get("homeAbv")
-                if away and home:
-                    gid = f"{away}@{home}_{d}"
+            away = g.get("away") or g.get("awayTeam") or g.get("awayAbv")
+            home = g.get("home") or g.get("homeTeam") or g.get("homeAbv")
+            if not gid and away and home:
+                gid = f"{away}@{home}_{d}"
             if gid:
-                game_ids.append(gid)
-        # Fetch box scores
-        for gid in game_ids:
+                game_infos.append({"gid": gid, "away": away, "home": home})
+        # Fetch box scores and normalize per-player rows
+        for info in game_infos:
+            gid = info["gid"]
             try:
                 bs = await nfl_boxscore(gid)  # type: ignore
                 body = bs.get("data", {}) if isinstance(bs, dict) else {}
-                # Try common body shapes: a dict with players list or nested by team
-                players = []
-                if isinstance(body, dict):
-                    if "players" in body and isinstance(body["players"], list):
-                        players = body["players"]
-                    elif "home" in body and "away" in body:
-                        # combine rosters
-                        for side in ["home", "away"]:
-                            roster = body.get(side, {}).get("players") or body.get(side, {}).get("roster")
-                            if isinstance(roster, list):
-                                players.extend(roster)
-                if isinstance(players, list):
-                    items.extend(players)
+                # Determine sides
+                home_block = body.get("home", {}) if isinstance(body, dict) else {}
+                away_block = body.get("away", {}) if isinstance(body, dict) else {}
+                home_abv = home_block.get("teamAbv") or info.get("home")
+                away_abv = away_block.get("teamAbv") or info.get("away")
+                # Helper to parse number
+                def fnum(x):
+                    try:
+                        return float(str(x).replace(",", ""))
+                    except:
+                        return None
+                # Create normalized rows
+                for side, opp in [("home", away_abv), ("away", home_abv)]:
+                    block = home_block if side == "home" else away_block
+                    roster = block.get("players") or block.get("roster") or []
+                    for p in (roster or []):
+                        # Name
+                        name = p.get("fullName") or p.get("name") or (
+                            ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None
+                        )
+                        pos = p.get("pos") or p.get("position") or p.get("Pos")
+                        team_abv = home_abv if side == "home" else away_abv
+                        # Stats (try multiple common keys)
+                        fpts = fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts"))
+                        snaps = fnum(p.get("snaps") or p.get("SnapCount") or p.get("Snaps") or p.get("snapCount"))
+                        rush_att = fnum(p.get("rushAtt") or p.get("rushingAttempts") or p.get("RushAtt"))
+                        rush_yds = fnum(p.get("rushYds") or p.get("rushingYds") or p.get("rushingYards") or p.get("RushYds"))
+                        rush_td = fnum(p.get("rushTD") or p.get("rushingTD") or p.get("RushingTD") or p.get("RushTD"))
+                        tgt = fnum(p.get("targets") or p.get("tgt") or p.get("Tgt"))
+                        rec = fnum(p.get("receptions") or p.get("rec") or p.get("Rec"))
+                        rec_yds = fnum(p.get("recYds") or p.get("receivingYds") or p.get("receivingYards") or p.get("RecYds"))
+                        rec_td = fnum(p.get("recTD") or p.get("receivingTD") or p.get("ReceivingTD") or p.get("RecTD"))
+                        pass_att = fnum(p.get("passAtt") or p.get("passingAttempts") or p.get("attempts") or p.get("PassAtt"))
+                        pass_yds = fnum(p.get("passYds") or p.get("passingYds") or p.get("passingYards") or p.get("PassYds"))
+                        pass_td = fnum(p.get("passTD") or p.get("passingTD") or p.get("PassTD"))
+                        inter = fnum(p.get("interceptions") or p.get("INT") or p.get("int"))
+
+                        row = {
+                            "Player": name,
+                            "Pos": pos,
+                            "Season": str(s),
+                            "Week": str(w),
+                            "DATE": f"{d[:4]}-{d[4:6]}-{d[6:8]}",
+                            "TEAM": team_abv,
+                            "OPP": opp,
+                            "FPTS": fpts,
+                            "Snaps": snaps,
+                            "RushAtt": rush_att,
+                            "RushYds": rush_yds,
+                            "RushTD": rush_td,
+                            "Tgt": tgt,
+                            "Rec": rec,
+                            "RecYds": rec_yds,
+                            "RecTD": rec_td,
+                            "PassAtt": pass_att,
+                            "PassYds": pass_yds,
+                            "PassTD": pass_td,
+                            "INT": inter,
+                        }
+                        # Require some basics to show in table
+                        if row["Player"] and row["TEAM"]:
+                            items.append(row)
             except Exception:
                 continue
 
