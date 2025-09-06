@@ -48,6 +48,9 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "✅ CRITICAL BUG FIXED: Successfully fixed the Tank01 data normalization issue. ROOT CAUSE was missing 'longName' field extraction in server.py line 385 - Tank01 uses 'longName' for player names, not 'playerName'/'fullName'. SOLUTION: Added p.get('longName') to name extraction logic and improved fantasyPointsDefault.PPR extraction. RESULTS: 1) GET /api/data/aggregate?season=2024&week=1&limit=50 ✅ NOW WORKS - returns count:1398, items:50 with proper player data. 2) Sample rows show: Ben Cleveland (BAL), Nnamdi Madubuike (BAL), Mecole Hardman (KC) with correct teams and fantasy points. 3) Players with fantasy points > 0 confirmed: Keon Coleman (9.1 PPR), Mack Hollins (10.5 PPR), Mark Andrews (3.4 PPR). Minor: Position shows as None (Tank01 doesn't provide position data), but core functionality (Player, TEAM, FPTS) is fully working. Tank01 normalization is now complete and functional."
+##       -working: true
+##       -agent: "testing"
+##       -comment: "✅ REVIEW REQUEST VERIFIED: Re-tested GET /api/data/aggregate?season=2024&week=1&limit=50 with caching verification. CONFIRMED WORKING: 1) Returns count:1211 total players with 50 items as requested. 2) Sample data shows proper structure: Keon Coleman (BUF) - 9.1 FPTS, Mack Hollins (BUF) - 10.5 FPTS. 3) Cache verification successful: limit=5 call returns same count (1211) with 5 items, confirming cache consistency. 4) Data quality excellent: Player names, teams, and fantasy points properly extracted from Tank01 API. Tank01 integration with caching and narrowed date filtering is fully operational."
 
 ## frontend:
 ##   - task: "Data Table UI refresh"
