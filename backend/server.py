@@ -302,60 +302,85 @@ async def get_aggregate_data(
     max_snaps: Optional[int] = None,
     limit: Optional[int] = None
 ):
-    try:
-        if db is None:
-            return {"items": [], "count": 0, "error": "Database not connected"}
-        
-        # Build query filter
-        query_filter = {}
-        
-        if season:
-            query_filter["Season"] = season
-        if week:
-            query_filter["Week"] = week
-        if pos:
-            query_filter["Pos"] = pos
-        if team:
-            query_filter["TEAM"] = team
-        if min_fpts is not None:
-            query_filter["FPTS"] = {"$gte": min_fpts}
-        if max_fpts is not None:
-            if "FPTS" in query_filter:
-                query_filter["FPTS"]["$lte"] = max_fpts
-            else:
-                query_filter["FPTS"] = {"$lte": max_fpts}
-        if min_snaps is not None:
-            query_filter["Snaps"] = {"$gte": min_snaps}
-        if max_snaps is not None:
-            if "Snaps" in query_filter:
-                query_filter["Snaps"]["$lte"] = max_snaps
-            else:
-                query_filter["Snaps"] = {"$lte": max_snaps}
-        
-        # Get data from database
-        collection = db["player_stats"]
-        
-        # Get total count
-        total_count = await collection.count_documents(query_filter)
-        
-        # Get items with limit
-        cursor = collection.find(query_filter)
-        if limit:
-            cursor = cursor.limit(limit)
-        
-        items = []
-        async for item in cursor:
-            item["_id"] = str(item["_id"])  # Convert ObjectId to string
-            items.append(item)
-        
-        return {
-            "items": items,
-            "count": total_count,
-            "query": query_filter
-        }
-        
-    except Exception as e:
-        return {"items": [], "count": 0, "error": str(e)}
+    # Only support 2024 Week 1 initial flow unless provided
+    s = int(season) if season else 2024
+    w = int(week) if week else 1
+
+    # Map week to known 2024 dates (Week 1)
+    week_dates = {
+        1: ["20240905", "20240908", "20240909"],
+    }
+
+    items = []
+    dates = week_dates.get(w, [])
+    for d in dates:
+        try:
+            games_resp = await nfl_games_by_date(d)  # type: ignore
+            games = games_resp.get("data", []) if isinstance(games_resp, dict) else []
+        except Exception:
+            games = []
+        # Extract gameIDs
+        game_ids = []
+        for g in games:
+            gid = g.get("gameID") or g.get("gameId") or g.get("game")
+            if not gid:
+                # Try compose from away/home/date if present
+                away = g.get("away") or g.get("awayTeam") or g.get("awayAbv")
+                home = g.get("home") or g.get("homeTeam") or g.get("homeAbv")
+                if away and home:
+                    gid = f"{away}@{home}_{d}"
+            if gid:
+                game_ids.append(gid)
+        # Fetch box scores
+        for gid in game_ids:
+            try:
+                bs = await nfl_boxscore(gid)  # type: ignore
+                body = bs.get("data", {}) if isinstance(bs, dict) else {}
+                # Try common body shapes: a dict with players list or nested by team
+                players = []
+                if isinstance(body, dict):
+                    if "players" in body and isinstance(body["players"], list):
+                        players = body["players"]
+                    elif "home" in body and "away" in body:
+                        # combine rosters
+                        for side in ["home", "away"]:
+                            roster = body.get(side, {}).get("players") or body.get(side, {}).get("roster")
+                            if isinstance(roster, list):
+                                players.extend(roster)
+                if isinstance(players, list):
+                    items.extend(players)
+            except Exception:
+                continue
+
+    # Apply very light filtering if keys exist
+    def to_num(x):
+        try:
+            return float(str(x).replace(",", ""))
+        except:
+            return None
+
+    filtered = []
+    for r in items:
+        if pos and str(r.get("pos") or r.get("position") or r.get("Pos") or "").upper() != pos.upper():
+            continue
+        if team and str(r.get("team") or r.get("teamAbv") or r.get("TEAM") or r.get("teamAbv2") or "").upper() != team.upper():
+            continue
+        fpts = to_num(r.get("fantasyPoints") or r.get("FPTS") or r.get("fpts"))
+        snaps = to_num(r.get("snaps") or r.get("SnapCount") or r.get("Snaps") or r.get("snapCount"))
+        if min_fpts is not None and (fpts is None or fpts < min_fpts):
+            continue
+        if max_fpts is not None and (fpts is not None and fpts > max_fpts):
+            continue
+        if min_snaps is not None and (snaps is None or snaps < min_snaps):
+            continue
+        if max_snaps is not None and (snaps is not None and snaps > max_snaps):
+            continue
+        filtered.append(r)
+
+    # Apply limit
+    page_items = filtered[:limit] if limit else filtered
+
+    return {"items": page_items, "count": len(filtered), "season": s, "week": w}
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8001)
