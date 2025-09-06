@@ -14,9 +14,11 @@ from datetime import datetime
 import asyncio
 from uuid import uuid4
 import requests
+import httpx
 from pymongo import MongoClient
 from motor.motor_asyncio import AsyncIOMotorClient
 import uvicorn
+from fastapi import Query
 
 # Environment variables
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
