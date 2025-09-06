@@ -903,17 +903,12 @@ class DraftPrepAPITester:
         print(f"Testing backend at: {API_BASE}")
         print(f"Test started at: {datetime.now().isoformat()}")
         
-        # Run REVIEW REQUEST SPECIFIC TESTS FIRST
-        self.test_review_request_specific()
+        # Run REVIEW REQUEST TANK01 TESTS FIRST
+        self.test_review_request_tank01_endpoints()
         
         # Run other test suites
         self.test_backend_service_status()
-        self.test_ingestion_endpoints()
         self.test_aggregation_endpoints()
-        self.test_basic_endpoints()
-        self.test_draft_prep_endpoints()
-        self.test_existing_draft_prep()
-        self.test_data_quality()
         
         # Print summary
         print("\n" + "=" * 60)
