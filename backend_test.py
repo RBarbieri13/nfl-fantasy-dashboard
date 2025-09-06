@@ -40,6 +40,152 @@ class DraftPrepAPITester:
         if details:
             print(f"   Details: {details}")
     
+    def test_review_request_tank01_endpoints(self):
+        """Test specific review request: Tank01 fallback implementation endpoints"""
+        print("\n=== REVIEW REQUEST: Tank01 Fallback Implementation ===")
+        
+        # Test 1: GET /api/nfl/games-by-date?game_date=20240908
+        print("\n1) Testing GET /api/nfl/games-by-date?game_date=20240908")
+        try:
+            response = requests.get(f"{API_BASE}/nfl/games-by-date?game_date=20240908", timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                print(f"   ✅ Status: {response.status_code}")
+                print(f"   📊 Response keys: {list(data.keys())}")
+                
+                # Check for data array and show sample keys
+                games_data = data.get("data", [])
+                if isinstance(games_data, list) and len(games_data) > 0:
+                    sample_game = games_data[0]
+                    print(f"   🎮 Games found: {len(games_data)}")
+                    print(f"   🔑 Sample game keys: {list(sample_game.keys()) if isinstance(sample_game, dict) else 'Not a dict'}")
+                    
+                    # Look for gameID in first game for next test
+                    game_id = None
+                    for key in ["gameID", "gameId", "game", "id"]:
+                        if key in sample_game:
+                            game_id = sample_game[key]
+                            break
+                    
+                    if not game_id:
+                        # Try to construct gameID from away/home/date
+                        away = sample_game.get("away") or sample_game.get("awayTeam") or sample_game.get("awayAbv")
+                        home = sample_game.get("home") or sample_game.get("homeTeam") or sample_game.get("homeAbv")
+                        if away and home:
+                            game_id = f"{away}@{home}_20240908"
+                    
+                    self.log_test("1) NFL Games by Date", True, 
+                                f"Found {len(games_data)} games, sample keys: {list(sample_game.keys())[:5]}")
+                    
+                    # Test 2: GET /api/nfl/boxscore with first game's ID
+                    if game_id:
+                        print(f"\n2) Testing GET /api/nfl/boxscore?game_id={game_id}&fantasy_points=true")
+                        try:
+                            boxscore_response = requests.get(f"{API_BASE}/nfl/boxscore?game_id={game_id}&fantasy_points=true", timeout=30)
+                            
+                            if boxscore_response.status_code == 200:
+                                boxscore_data = boxscore_response.json()
+                                print(f"   ✅ Status: {boxscore_response.status_code}")
+                                print(f"   📊 Response keys: {list(boxscore_data.keys())}")
+                                
+                                # Check for players data
+                                box_data = boxscore_data.get("data", {})
+                                if isinstance(box_data, dict):
+                                    print(f"   🔑 Box data keys: {list(box_data.keys())}")
+                                    
+                                    # Look for players in various locations
+                                    players_found = False
+                                    if "players" in box_data:
+                                        players = box_data["players"]
+                                        if isinstance(players, list) and len(players) > 0:
+                                            players_found = True
+                                            print(f"   👥 Players found: {len(players)}")
+                                            print(f"   🔑 Sample player keys: {list(players[0].keys()) if isinstance(players[0], dict) else 'Not a dict'}")
+                                    
+                                    # Check for team-based structure
+                                    if not players_found and ("home" in box_data or "away" in box_data):
+                                        for side in ["home", "away"]:
+                                            if side in box_data:
+                                                side_data = box_data[side]
+                                                if isinstance(side_data, dict):
+                                                    print(f"   🏠 {side.upper()} team keys: {list(side_data.keys())}")
+                                
+                                self.log_test("2) NFL Boxscore", True, 
+                                            f"Boxscore retrieved for game {game_id}")
+                            else:
+                                print(f"   ❌ Status: {boxscore_response.status_code}")
+                                print(f"   📄 Error: {boxscore_response.text}")
+                                self.log_test("2) NFL Boxscore", False, 
+                                            f"HTTP {boxscore_response.status_code}: {boxscore_response.text}")
+                        except Exception as e:
+                            print(f"   ❌ Error: {str(e)}")
+                            self.log_test("2) NFL Boxscore", False, f"Request failed: {str(e)}")
+                    else:
+                        print("\n2) ❌ No gameID found in first game, skipping boxscore test")
+                        self.log_test("2) NFL Boxscore", False, "No gameID found in games data")
+                else:
+                    print(f"   ⚠️  No games data or empty array: {games_data}")
+                    self.log_test("1) NFL Games by Date", False, f"No games data returned: {games_data}")
+            else:
+                print(f"   ❌ Status: {response.status_code}")
+                print(f"   📄 Error: {response.text}")
+                self.log_test("1) NFL Games by Date", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            print(f"   ❌ Error: {str(e)}")
+            self.log_test("1) NFL Games by Date", False, f"Request failed: {str(e)}")
+        
+        # Test 3: GET /api/data/aggregate?season=2024&week=1&limit=20
+        print("\n3) Testing GET /api/data/aggregate?season=2024&week=1&limit=20")
+        try:
+            response = requests.get(f"{API_BASE}/data/aggregate?season=2024&week=1&limit=20", timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                print(f"   ✅ Status: {response.status_code}")
+                print(f"   📊 Response keys: {list(data.keys())}")
+                
+                items = data.get("items", [])
+                count = data.get("count", 0)
+                print(f"   📈 Items count: {len(items)}")
+                print(f"   📊 Total count: {count}")
+                
+                if len(items) > 0:
+                    first_item = items[0]
+                    print(f"   🔑 First item keys: {list(first_item.keys()) if isinstance(first_item, dict) else 'Not a dict'}")
+                
+                self.log_test("3) Data Aggregate", True, 
+                            f"Returned {len(items)} items, total count: {count}")
+            else:
+                print(f"   ❌ Status: {response.status_code}")
+                print(f"   📄 Error: {response.text}")
+                self.log_test("3) Data Aggregate", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            print(f"   ❌ Error: {str(e)}")
+            self.log_test("3) Data Aggregate", False, f"Request failed: {str(e)}")
+        
+        # Test 4: Confirm /api/ responds
+        print("\n4) Testing GET /api/ (health check)")
+        try:
+            response = requests.get(f"{API_BASE}/", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                print(f"   ✅ Status: {response.status_code}")
+                print(f"   📊 Response: {data}")
+                self.log_test("4) API Health Check", True, 
+                            f"API root responds: {data}")
+            else:
+                print(f"   ❌ Status: {response.status_code}")
+                print(f"   📄 Error: {response.text}")
+                self.log_test("4) API Health Check", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            print(f"   ❌ Error: {str(e)}")
+            self.log_test("4) API Health Check", False, f"Request failed: {str(e)}")
+
     def test_endpoint(self, endpoint, expected_keys=None, test_name=None):
         """Generic endpoint tester"""
         if not test_name:
