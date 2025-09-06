@@ -7,7 +7,7 @@ import requests
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv("/app/backend/.env")
 
 RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
 FANTASY_HOST = "tank01-fantasy-stats.p.rapidapi.com"
