@@ -42,6 +42,9 @@
 ##       -working: true
 ##       -agent: "testing"
 ##       -comment: "✅ TANK01 FALLBACK IMPLEMENTATION WORKING: Successfully implemented fallback approach using Tank01 NFL Live In-Game Stats API. 1) GET /api/nfl/games-by-date?game_date=20240908 returns 13 games with gameID, away/home teams, gameDate, etc. 2) GET /api/nfl/boxscore?game_id=20240908_ARI@BUF&fantasy_points=true returns detailed game data with playerStats, teamStats, scoringPlays. 3) GET /api/data/aggregate?season=2024&week=1&limit=20 works (returns 0 items as expected - no data populated yet). 4) GET /api/ health check responds correctly. Tank01 API key is properly configured and working. Fallback implementation successfully retrieves games and boxscore data from Tank01 NFL Live Stats API."
+##       -working: false
+##       -agent: "testing"
+##       -comment: "❌ CRITICAL DATA PROCESSING BUG: Re-tested /api/data/aggregate end-to-end as requested. 1) GET /api/nfl/games-by-date?game_date=20240908 ✅ WORKS - returns 13 games with sample gameIDs (20240908_ARI@BUF, 20240908_NE@CIN, etc.). 2) GET /api/nfl/boxscore?game_id=20240908_ARI@BUF&fantasy_points=true ✅ WORKS - returns 93 players in playerStats structure with fantasy points data. 3) GET /api/data/aggregate?season=2024&week=1&limit=50 ❌ FAILS - returns count:0, items:[] despite individual endpoints working. ROOT CAUSE: Aggregate endpoint expects players in home.players/away.players structure, but Tank01 returns players in root-level playerStats organized by playerID. The data processing logic in lines 354-403 of server.py needs to be updated to handle Tank01's playerStats structure instead of the expected home/away.players structure."
 
 ## frontend:
 ##   - task: "Data Table UI refresh"
