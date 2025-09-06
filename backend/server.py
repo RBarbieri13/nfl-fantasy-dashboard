@@ -382,7 +382,7 @@ async def get_aggregate_data(
                 # Case B: 'playerStats' dict keyed by playerID
                 elif isinstance(body, dict) and isinstance(body.get("playerStats"), dict):
                     for pid, p in body.get("playerStats", {}).items():
-                        name = p.get("playerName") or p.get("fullName") or p.get("name") or ( ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None )
+                        name = p.get("playerName") or p.get("fullName") or p.get("name") or p.get("longName") or ( ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None )
                         pos = p.get("position") or p.get("pos") or p.get("Pos")
                         team_abv = p.get("teamTricode") or p.get("teamAbv") or p.get("team") or info.get("home")  # fallback
                         # derive opp via info
