@@ -277,7 +277,7 @@ async def nfl_games_by_date(game_date: str = Query(..., description="YYYYMMDD"))
     return {"success": True, "game_date": game_date, "data": data.get("body", data)}
 
 # Box score for a game (try likely endpoint names)
-@app.get("/nfl/boxscore")
+@app.get("/api/nfl/boxscore")
 async def nfl_boxscore(game_id: str = Query(..., description="AWY@HOME_YYYYMMDD"), fantasy_points: bool = Query(True)):
     params = {"gameID": game_id}
     if fantasy_points:
