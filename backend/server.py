@@ -20,6 +20,10 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import uvicorn
 from fastapi import Query
 
+# Load environment variables from .env file
+from dotenv import load_dotenv
+load_dotenv()
+
 # Environment variables
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.getenv("DB_NAME", "test_database")
