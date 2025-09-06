@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 import os
 from dotenv import load_dotenv
-from typing import Dict
+from typing import Dict, Any, Optional
 from datetime import datetime
 import httpx
 
@@ -20,9 +20,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Keys and hosts
 RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
-RAPIDAPI_HOST = "tank01-nfl-live-in-game-real-time-statistics-nfl.p.rapidapi.com"
-RAPIDAPI_BASE = f"https://{RAPIDAPI_HOST}"
+# Tank01 NFL Fantasy Stats API host
+FANTASY_HOST = os.getenv("RAPIDAPI_FANTASY_HOST", "tank01-fantasy-stats.p.rapidapi.com")
+FANTASY_BASE = f"https://{FANTASY_HOST}"
 
 # Health
 @app.get("/api/")
@@ -109,60 +111,110 @@ async def get_week_matchups(
         }
     return {"team": team, "season": season, "matchups": matchups}
 
-# Odds proxy (Tank01 via RapidAPI) — returns raw JSON body
-@app.get("/api/odds")
-async def get_odds(game_date: str | None = Query(None, description="YYYYMMDD"), game_id: str | None = Query(None)):
+# ---------------- RapidAPI: Tank01 Fantasy Stats (2024 Week 1 first) ----------------
+
+def _fantasy_headers() -> Dict[str, str]:
     if not RAPIDAPI_KEY:
         raise HTTPException(status_code=500, detail="RAPIDAPI_KEY not configured on server")
-    if not game_date and not game_id:
-        raise HTTPException(status_code=400, detail="Provide game_date (YYYYMMDD) or game_id (AWY@HOME_YYYYMMDD)")
-
-    url = f"{RAPIDAPI_BASE}/getNFLBettingOdds"
-    params = {}
-    if game_date:
-        params["gameDate"] = game_date
-    if game_id:
-        params["gameID"] = game_id
-
-    headers = {
+    return {
         "X-RapidAPI-Key": RAPIDAPI_KEY,
-        "X-RapidAPI-Host": RAPIDAPI_HOST,
+        "X-RapidAPI-Host": FANTASY_HOST,
         "Accept": "application/json",
     }
 
+async def _fantasy_get(endpoint: str, params: Optional[Dict[str, Any]] = None) -> Any:
+    url = f"{FANTASY_BASE}/{endpoint}"
+    headers = _fantasy_headers()
     async with httpx.AsyncClient(timeout=30) as client:
         try:
-            resp = await client.get(url, headers=headers, params=params)
+            resp = await client.get(url, headers=headers, params=params or {})
             resp.raise_for_status()
-            data = resp.json()
-            return {
-                "success": True,
-                "requested": {"game_date": game_date, "game_id": game_id},
-                "status": data.get("statusCode", resp.status_code),
-                "data": data.get("body", data),
-                "ts": datetime.utcnow().isoformat(),
-            }
+            return resp.json()
         except httpx.HTTPStatusError as e:
-            detail = e.response.text
-            raise HTTPException(status_code=e.response.status_code, detail=detail)
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
 
-# Placeholder aggregate endpoint
+# Note: Endpoint names are based on Tank01 Fantasy Stats API patterns and may need slight adjustment.
+# We'll start with 2024 Week 1 and return raw bodies so we can verify live.
+
+@app.get("/api/nfl/player-week")
+async def nfl_player_week(season: int = Query(2024), week: int = Query(1)):
+    data = await _fantasy_get("getNFLPlayerWeeklyStats", {"season": season, "week": week})
+    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
+
+@app.get("/api/nfl/snap-counts")
+async def nfl_snap_counts(season: int = Query(2024), week: int = Query(1)):
+    data = await _fantasy_get("getNFLSnapCounts", {"season": season, "week": week})
+    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
+
+@app.get("/api/nfl/dfs/salaries")
+async def nfl_dk_salaries(season: int = Query(2024), week: int = Query(1)):
+    data = await _fantasy_get("getNFLDkSalaries", {"season": season, "week": week})
+    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
+
+@app.get("/api/nfl/dfs/projections")
+async def nfl_dk_projections(season: int = Query(2024), week: int = Query(1)):
+    data = await _fantasy_get("getNFLDkProjections", {"season": season, "week": week})
+    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
+
+# Aggregation: for now, fetch player-week, snap counts, dk salary/proj and return as-is (no DB)
 @app.get("/api/data/aggregate")
 async def data_aggregate(
-    season: str | None = Query(None),
-    week: str | None = Query(None),
-    pos: str | None = Query(None),
-    team: str | None = Query(None),
-    min_fpts: float | None = Query(None),
-    max_fpts: float | None = Query(None),
-    min_snaps: float | None = Query(None),
-    max_snaps: float | None = Query(None),
+    season: Optional[str] = Query(None),
+    week: Optional[str] = Query(None),
+    pos: Optional[str] = Query(None),
+    team: Optional[str] = Query(None),
+    min_fpts: Optional[float] = Query(None),
+    max_fpts: Optional[float] = Query(None),
+    min_snaps: Optional[float] = Query(None),
+    max_snaps: Optional[float] = Query(None),
     limit: int = 500,
     page: int = 1,
 ):
-    return {"items": [], "count": 0}
+    # Only support 2024 Week 1 initial flow unless provided
+    s = int(season) if season else 2024
+    w = int(week) if week else 1
+
+    # Try get player-week stats
+    try:
+        pw = await _fantasy_get("getNFLPlayerWeeklyStats", {"season": s, "week": w})
+        items = pw.get("body", []) if isinstance(pw, dict) else pw
+    except HTTPException as e:
+        items = []
+
+    # Apply very light client-side filtering if keys exist
+    def to_num(x):
+        try:
+            return float(str(x).replace(",", ""))
+        except:
+            return None
+
+    filtered = []
+    for r in (items or []):
+        # r is expected as dict with common fields
+        if pos and str(r.get("pos") or r.get("position") or "").upper() != pos.upper():
+            continue
+        if team and str(r.get("team") or r.get("teamAbv") or r.get("TEAM") or "").upper() != team.upper():
+            continue
+        fpts = to_num(r.get("fantasyPoints") or r.get("FPTS"))
+        snaps = to_num(r.get("snaps") or r.get("SnapCount") or r.get("Snaps"))
+        if min_fpts is not None and (fpts is None or fpts < min_fpts):
+            continue
+        if max_fpts is not None and (fpts is not None and fpts > max_fpts):
+            continue
+        if min_snaps is not None and (snaps is None or snaps < min_snaps):
+            continue
+        if max_snaps is not None and (snaps is not None and snaps > max_snaps):
+            continue
+        filtered.append(r)
+
+    # Pagination (simple)
+    start = (page - 1) * limit
+    end = start + limit
+    page_items = filtered[start:end]
+
+    return {"items": page_items, "count": len(filtered), "season": s, "week": w}
 
 # ---------------------- Helpers ----------------------
 
