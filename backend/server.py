@@ -105,12 +105,12 @@ class IngestResponse(BaseModel):
     message: str = ""
 
 # Root endpoint
-@app.get("/")
+@app.get("/api/")
 async def root():
     return {"message": "Fantasy Football Draft Prep API", "status": "running"}
 
 # Teams endpoint
-@app.get("/teams")
+@app.get("/api/teams")
 async def get_teams():
     teams = [
         "ATL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB",
@@ -120,12 +120,12 @@ async def get_teams():
     return {"teams": teams}
 
 # Seasons endpoint
-@app.get("/seasons")
+@app.get("/api/seasons")
 async def get_seasons():
     return {"seasons": [2024, 2025]}
 
 # Timeline endpoint (mock)
-@app.get("/timeline")
+@app.get("/api/timeline")
 async def get_timeline(team: str = "ATL", center_week: int = 16):
     return {
         "team": team,
@@ -142,7 +142,7 @@ async def get_timeline(team: str = "ATL", center_week: int = 16):
     }
 
 # Ingest status endpoint
-@app.get("/ingest/status")
+@app.get("/api/ingest/status")
 async def get_ingest_status():
     try:
         if db is None:
