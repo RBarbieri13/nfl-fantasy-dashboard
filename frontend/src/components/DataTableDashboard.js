@@ -110,6 +110,13 @@ export function DataTableDashboard() {
     }
   }, [rawRows, fptsExtent, snapsExtent]);
 
+  // Default DB filters
+  useEffect(() => {
+    if (mode === "database" && !filters.Season && !filters.Week) {
+      setFilters(f => ({ ...f, Season: "2024", Week: "1" }));
+    }
+  }, [mode]);
+
   // DB fetch when in database mode
   useEffect(() => {
     if (mode !== "database") return;
