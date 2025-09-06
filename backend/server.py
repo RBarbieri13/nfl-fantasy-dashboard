@@ -248,7 +248,7 @@ async def run_ingestion(request: IngestRequest):
         raise HTTPException(status_code=500, detail=f"Ingestion failed: {str(e)}")
 
 # Bootstrap endpoint
-@app.post("/ingest/bootstrap")
+@app.post("/api/ingest/bootstrap")
 async def bootstrap_ingestion():
     try:
         if db is None:
