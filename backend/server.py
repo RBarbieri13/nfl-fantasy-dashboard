@@ -264,6 +264,31 @@ async def bootstrap_ingestion():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Bootstrap failed: {str(e)}")
 
+# Tank01 NFL API Endpoints
+
+# Games by date (try likely endpoint names)
+@app.get("/nfl/games-by-date")
+async def nfl_games_by_date(game_date: str = Query(..., description="YYYYMMDD")):
+    data = await _stats_get_try([
+        "getNFLGamesForDate",
+        "getNFLGamesByDate", 
+        "getNFLGames",
+    ], {"gameDate": game_date})
+    return {"success": True, "game_date": game_date, "data": data.get("body", data)}
+
+# Box score for a game (try likely endpoint names)
+@app.get("/nfl/boxscore")
+async def nfl_boxscore(game_id: str = Query(..., description="AWY@HOME_YYYYMMDD"), fantasy_points: bool = Query(True)):
+    params = {"gameID": game_id}
+    if fantasy_points:
+        params["fantasyPoints"] = "true"
+    data = await _stats_get_try([
+        "getNFLBoxScore",
+        "getNFLGameBoxScore",
+        "getNFLBoxscores",
+    ], params)
+    return {"success": True, "game_id": game_id, "data": data.get("body", data)}
+
 # Data aggregation endpoint
 @app.get("/data/aggregate")
 async def get_aggregate_data(
