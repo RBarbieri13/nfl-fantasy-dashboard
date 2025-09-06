@@ -87,7 +87,7 @@ def main():
     
     params = {"season": 2024, "week": 1}
     
-    for endpoint in endpoints_to_test:
+    for endpoint in player_endpoints:
         test_endpoint(endpoint, params)
         print()
 
