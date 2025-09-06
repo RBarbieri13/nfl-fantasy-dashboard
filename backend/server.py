@@ -312,8 +312,17 @@ async def get_aggregate_data(
 
     # Map week to known 2024 dates (Week 1)
     week_dates = {
-        1: ["20240905", "20240908", "20240909"],
+        1: ["20240908"],
     }
+
+    # simple in-memory cache per process
+    cache_key = f"{s}-{w}"
+    if not hasattr(get_aggregate_data, "_cache"):
+        setattr(get_aggregate_data, "_cache", {})
+    _cache = getattr(get_aggregate_data, "_cache")
+    if cache_key in _cache:
+        cached = _cache[cache_key]
+        return {"items": cached, "count": len(cached), "season": s, "week": w}
 
     items = []
     dates = week_dates.get(w, [])
