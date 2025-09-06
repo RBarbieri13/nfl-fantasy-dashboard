@@ -120,7 +120,8 @@ export function DataTableDashboard() {
   // DB fetch when in database mode
   useEffect(() => {
     if (mode !== "database") return;
-    const controller = new AbortController();
+    // Wait until defaults are set
+    if (!filters.Season || !filters.Week) return;
     const fetchData = async () => {
       setLoading(true);
       setError("");
