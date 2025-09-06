@@ -339,43 +339,54 @@ async def get_aggregate_data(
             try:
                 bs = await nfl_boxscore(gid)  # type: ignore
                 body = bs.get("data", {}) if isinstance(bs, dict) else {}
-                # Determine sides
-                home_block = body.get("home", {}) if isinstance(body, dict) else {}
-                away_block = body.get("away", {}) if isinstance(body, dict) else {}
-                home_abv = home_block.get("teamAbv") or info.get("home")
-                away_abv = away_block.get("teamAbv") or info.get("away")
                 # Helper to parse number
                 def fnum(x):
                     try:
                         return float(str(x).replace(",", ""))
                     except:
                         return None
-                # Create normalized rows
-                for side, opp in [("home", away_abv), ("away", home_abv)]:
-                    block = home_block if side == "home" else away_block
-                    roster = block.get("players") or block.get("roster") or []
-                    for p in (roster or []):
-                        # Name
-                        name = p.get("fullName") or p.get("name") or (
-                            ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None
-                        )
-                        pos = p.get("pos") or p.get("position") or p.get("Pos")
-                        team_abv = home_abv if side == "home" else away_abv
-                        # Stats (try multiple common keys)
-                        fpts = fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts"))
-                        snaps = fnum(p.get("snaps") or p.get("SnapCount") or p.get("Snaps") or p.get("snapCount"))
-                        rush_att = fnum(p.get("rushAtt") or p.get("rushingAttempts") or p.get("RushAtt"))
-                        rush_yds = fnum(p.get("rushYds") or p.get("rushingYds") or p.get("rushingYards") or p.get("RushYds"))
-                        rush_td = fnum(p.get("rushTD") or p.get("rushingTD") or p.get("RushingTD") or p.get("RushTD"))
-                        tgt = fnum(p.get("targets") or p.get("tgt") or p.get("Tgt"))
-                        rec = fnum(p.get("receptions") or p.get("rec") or p.get("Rec"))
-                        rec_yds = fnum(p.get("recYds") or p.get("receivingYds") or p.get("receivingYards") or p.get("RecYds"))
-                        rec_td = fnum(p.get("recTD") or p.get("receivingTD") or p.get("ReceivingTD") or p.get("RecTD"))
-                        pass_att = fnum(p.get("passAtt") or p.get("passingAttempts") or p.get("attempts") or p.get("PassAtt"))
-                        pass_yds = fnum(p.get("passYds") or p.get("passingYds") or p.get("passingYards") or p.get("PassYds"))
-                        pass_td = fnum(p.get("passTD") or p.get("passingTD") or p.get("PassTD"))
-                        inter = fnum(p.get("interceptions") or p.get("INT") or p.get("int"))
-
+                normalized_rows = []
+                # Case A: Tank01 box has 'teams' list
+                if isinstance(body, dict) and isinstance(body.get("teams"), list):
+                    for team_block in body.get("teams", []):
+                        team_abv = team_block.get("teamTricode") or team_block.get("teamAbv") or team_block.get("team")
+                        # Determine opponent by comparing to known home/away
+                        opp = info.get("home") if team_abv == info.get("away") else (info.get("away") if team_abv == info.get("home") else None)
+                        for p in team_block.get("players", []) or []:
+                            name = p.get("playerName") or p.get("fullName") or p.get("name") or ( ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None )
+                            pos = p.get("position") or p.get("pos") or p.get("Pos")
+                            row = {
+                                "Player": name,
+                                "Pos": pos,
+                                "Season": str(s),
+                                "Week": str(w),
+                                "DATE": f"{d[:4]}-{d[4:6]}-{d[6:8]}",
+                                "TEAM": team_abv,
+                                "OPP": opp,
+                                "FPTS": fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts")),
+                                "Snaps": fnum(p.get("snaps") or p.get("SnapCount") or p.get("Snaps") or p.get("snapCount")),
+                                "RushAtt": fnum(p.get("rushAttempts") or p.get("rushAtt") or p.get("RushAtt")),
+                                "RushYds": fnum(p.get("rushYards") or p.get("rushYds") or p.get("RushYds")),
+                                "RushTD": fnum(p.get("rushTD") or p.get("rushingTD")),
+                                "Tgt": fnum(p.get("targets") or p.get("tgt") or p.get("Tgt")),
+                                "Rec": fnum(p.get("receptions") or p.get("rec") or p.get("Rec")),
+                                "RecYds": fnum(p.get("recYards") or p.get("recYds") or p.get("RecYds")),
+                                "RecTD": fnum(p.get("recTD") or p.get("receivingTD") or p.get("ReceivingTD")),
+                                "PassAtt": fnum(p.get("passAttempts") or p.get("passAtt") or p.get("attempts") or p.get("PassAtt")),
+                                "PassYds": fnum(p.get("passYards") or p.get("passYds") or p.get("PassYds")),
+                                "PassTD": fnum(p.get("passTD") or p.get("passingTD") or p.get("PassTD")),
+                                "INT": fnum(p.get("interceptions") or p.get("INT") or p.get("int")),
+                            }
+                            if row["Player"] and row["TEAM"]:
+                                normalized_rows.append(row)
+                # Case B: 'playerStats' dict keyed by playerID
+                elif isinstance(body, dict) and isinstance(body.get("playerStats"), dict):
+                    for pid, p in body.get("playerStats", {}).items():
+                        name = p.get("playerName") or p.get("fullName") or p.get("name") or ( ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None )
+                        pos = p.get("position") or p.get("pos") or p.get("Pos")
+                        team_abv = p.get("teamTricode") or p.get("teamAbv") or p.get("team") or info.get("home")  # fallback
+                        # derive opp via info
+                        opp = info.get("home") if team_abv == info.get("away") else (info.get("away") if team_abv == info.get("home") else None)
                         row = {
                             "Player": name,
                             "Pos": pos,
@@ -384,23 +395,60 @@ async def get_aggregate_data(
                             "DATE": f"{d[:4]}-{d[4:6]}-{d[6:8]}",
                             "TEAM": team_abv,
                             "OPP": opp,
-                            "FPTS": fpts,
-                            "Snaps": snaps,
-                            "RushAtt": rush_att,
-                            "RushYds": rush_yds,
-                            "RushTD": rush_td,
-                            "Tgt": tgt,
-                            "Rec": rec,
-                            "RecYds": rec_yds,
-                            "RecTD": rec_td,
-                            "PassAtt": pass_att,
-                            "PassYds": pass_yds,
-                            "PassTD": pass_td,
-                            "INT": inter,
+                            "FPTS": fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts")),
+                            "Snaps": fnum(p.get("snaps") or p.get("SnapCount") or p.get("Snaps") or p.get("snapCount")),
+                            "RushAtt": fnum(p.get("rushAttempts") or p.get("rushAtt") or p.get("RushAtt")),
+                            "RushYds": fnum(p.get("rushYards") or p.get("rushYds") or p.get("RushYds")),
+                            "RushTD": fnum(p.get("rushTD") or p.get("rushingTD")),
+                            "Tgt": fnum(p.get("targets") or p.get("tgt") or p.get("Tgt")),
+                            "Rec": fnum(p.get("receptions") or p.get("rec") or p.get("Rec")),
+                            "RecYds": fnum(p.get("recYards") or p.get("recYds") or p.get("RecYds")),
+                            "RecTD": fnum(p.get("recTD") or p.get("receivingTD") or p.get("ReceivingTD")),
+                            "PassAtt": fnum(p.get("passAttempts") or p.get("passAtt") or p.get("attempts") or p.get("PassAtt")),
+                            "PassYds": fnum(p.get("passYards") or p.get("passYds") or p.get("PassYds")),
+                            "PassTD": fnum(p.get("passTD") or p.get("passingTD") or p.get("PassTD")),
+                            "INT": fnum(p.get("interceptions") or p.get("INT") or p.get("int")),
                         }
-                        # Require some basics to show in table
                         if row["Player"] and row["TEAM"]:
-                            items.append(row)
+                            normalized_rows.append(row)
+                # Case C: 'home'/'away' as before
+                else:
+                    home_block = body.get("home", {}) if isinstance(body, dict) else {}
+                    away_block = body.get("away", {}) if isinstance(body, dict) else {}
+                    home_abv = home_block.get("teamAbv") or info.get("home")
+                    away_abv = away_block.get("teamAbv") or info.get("away")
+                    for side, opp in [("home", away_abv), ("away", home_abv)]:
+                        block = home_block if side == "home" else away_block
+                        roster = block.get("players") or block.get("roster") or []
+                        for p in (roster or []):
+                            name = p.get("fullName") or p.get("name") or ( ((p.get("firstName") or "") + " " + (p.get("lastName") or "")).strip() or None )
+                            pos = p.get("pos") or p.get("position") or p.get("Pos")
+                            team_abv = home_abv if side == "home" else away_abv
+                            row = {
+                                "Player": name,
+                                "Pos": pos,
+                                "Season": str(s),
+                                "Week": str(w),
+                                "DATE": f"{d[:4]}-{d[4:6]}-{d[6:8]}",
+                                "TEAM": team_abv,
+                                "OPP": opp,
+                                "FPTS": fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts")),
+                                "Snaps": fnum(p.get("snaps") or p.get("SnapCount") or p.get("Snaps") or p.get("snapCount")),
+                                "RushAtt": fnum(p.get("rushAtt") or p.get("rushingAttempts") or p.get("RushAtt")),
+                                "RushYds": fnum(p.get("rushYds") or p.get("rushingYds") or p.get("rushingYards") or p.get("RushYds")),
+                                "RushTD": fnum(p.get("rushTD") or p.get("rushingTD") or p.get("RushingTD") or p.get("RushTD")),
+                                "Tgt": fnum(p.get("targets") or p.get("tgt") or p.get("Tgt")),
+                                "Rec": fnum(p.get("receptions") or p.get("rec") or p.get("Rec")),
+                                "RecYds": fnum(p.get("recYds") or p.get("receivingYds") or p.get("receivingYards") or p.get("RecYds")),
+                                "RecTD": fnum(p.get("recTD") or p.get("receivingTD") or p.get("ReceivingTD")),
+                                "PassAtt": fnum(p.get("passAtt") or p.get("passingAttempts") or p.get("attempts") or p.get("PassAtt")),
+                                "PassYds": fnum(p.get("passYds") or p.get("passingYds") or p.get("passingYards") or p.get("PassYds")),
+                                "PassTD": fnum(p.get("passTD") or p.get("passingTD") or p.get("PassTD")),
+                                "INT": fnum(p.get("interceptions") or p.get("INT") or p.get("int")),
+                            }
+                            if row["Player"] and row["TEAM"]:
+                                normalized_rows.append(row)
+                items.extend(normalized_rows)
             except Exception:
                 continue
 
