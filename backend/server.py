@@ -290,7 +290,7 @@ async def nfl_boxscore(game_id: str = Query(..., description="AWY@HOME_YYYYMMDD"
     return {"success": True, "game_id": game_id, "data": data.get("body", data)}
 
 # Data aggregation endpoint
-@app.get("/data/aggregate")
+@app.get("/api/data/aggregate")
 async def get_aggregate_data(
     season: Optional[str] = None,
     week: Optional[str] = None,
