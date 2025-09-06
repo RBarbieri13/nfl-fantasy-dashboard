@@ -267,7 +267,7 @@ async def bootstrap_ingestion():
 # Tank01 NFL API Endpoints
 
 # Games by date (try likely endpoint names)
-@app.get("/nfl/games-by-date")
+@app.get("/api/nfl/games-by-date")
 async def nfl_games_by_date(game_date: str = Query(..., description="YYYYMMDD")):
     data = await _stats_get_try([
         "getNFLGamesForDate",
