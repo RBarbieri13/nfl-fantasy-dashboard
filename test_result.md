@@ -60,7 +60,8 @@
 ##     - "Tank01 fallback implementation complete and working"
 ##     - "Backend API endpoints functional"
 ##   stuck_tasks: 
-##     - "Add Tank01 RapidAPI odds proxy" 
+##     - "Add Tank01 RapidAPI odds proxy"
+##     - "Tank01 Fantasy Stats API endpoints" 
 ##   test_all: false
 ##   test_priority: "high_first"
 
