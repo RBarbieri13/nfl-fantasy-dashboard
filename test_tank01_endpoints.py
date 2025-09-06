@@ -47,14 +47,31 @@ def main():
     print("🔍 Testing Tank01 API Endpoint Names")
     print("=" * 50)
     
-    # Test various possible endpoint names
+    # Test the actual documented endpoints
     endpoints_to_test = [
+        "getNFLTeams",
+        "getNFLTeamRoster", 
+        "getNFLBettingOdds"
+    ]
+    
+    print("Testing documented endpoints:")
+    for endpoint in endpoints_to_test:
+        if endpoint == "getNFLTeamRoster":
+            test_endpoint(endpoint, {"teamAbv": "ATL"})
+        elif endpoint == "getNFLBettingOdds":
+            test_endpoint(endpoint, {"gameDate": "20240905"})
+        else:
+            test_endpoint(endpoint, {})
+        print()
+    
+    print("\nTesting other possible player stats endpoints:")
+    # Test various possible endpoint names for player stats
+    player_endpoints = [
         "getNFLPlayerWeeklyStats",
         "getNFLPlayerStats", 
         "getNFLSnapCounts",
         "getNFLDkSalaries",
         "getNFLDkProjections",
-        "getNFLTeams",
         "getNFLGames",
         "getNFLSchedule",
         "getNFLPlayerGameStats",
@@ -62,7 +79,10 @@ def main():
         "getPlayerStats",
         "getSnapCounts",
         "getDkSalaries",
-        "getDkProjections"
+        "getDkProjections",
+        "getNFLBoxScore",
+        "getNFLGameStats",
+        "getNFLPlayerInfo"
     ]
     
     params = {"season": 2024, "week": 1}
