@@ -115,23 +115,41 @@ class DraftPrepAPITester:
                     if isinstance(box_data, dict):
                         print(f"   🔑 Box data keys: {list(box_data.keys())}")
                         
-                        # Check for team-based structure (home/away with players)
-                        for side in ["home", "away"]:
-                            if side in box_data:
-                                side_data = box_data[side]
-                                if isinstance(side_data, dict):
-                                    players = side_data.get("players") or side_data.get("roster") or []
-                                    if isinstance(players, list) and len(players) > 0:
-                                        players_exist = True
-                                        total_players += len(players)
-                                        print(f"   👥 {side.upper()} team players: {len(players)}")
-                                        
-                                        # Show sample player data
-                                        if len(players) > 0:
-                                            sample_player = players[0]
-                                            player_name = sample_player.get("fullName") or sample_player.get("name") or "Unknown"
-                                            player_pos = sample_player.get("pos") or sample_player.get("position") or "Unknown"
-                                            print(f"   🏈 Sample player: {player_name} ({player_pos})")
+                        # Check for playerStats structure (Tank01 format)
+                        if "playerStats" in box_data:
+                            player_stats = box_data["playerStats"]
+                            if isinstance(player_stats, dict) and len(player_stats) > 0:
+                                players_exist = True
+                                total_players = len(player_stats)
+                                print(f"   👥 Players found in playerStats: {total_players}")
+                                
+                                # Show sample player data
+                                first_player_id = list(player_stats.keys())[0]
+                                sample_player = player_stats[first_player_id]
+                                player_name = sample_player.get("longName") or sample_player.get("name") or "Unknown"
+                                player_team = sample_player.get("teamAbv") or sample_player.get("team") or "Unknown"
+                                fantasy_pts = sample_player.get("fantasyPointsDefault", {})
+                                ppr_pts = fantasy_pts.get("PPR", "N/A") if isinstance(fantasy_pts, dict) else "N/A"
+                                print(f"   🏈 Sample player: {player_name} ({player_team}) - PPR: {ppr_pts}")
+                        
+                        # Fallback: Check for team-based structure (home/away with players)
+                        if not players_exist:
+                            for side in ["home", "away"]:
+                                if side in box_data:
+                                    side_data = box_data[side]
+                                    if isinstance(side_data, dict):
+                                        players = side_data.get("players") or side_data.get("roster") or []
+                                        if isinstance(players, list) and len(players) > 0:
+                                            players_exist = True
+                                            total_players += len(players)
+                                            print(f"   👥 {side.upper()} team players: {len(players)}")
+                                            
+                                            # Show sample player data
+                                            if len(players) > 0:
+                                                sample_player = players[0]
+                                                player_name = sample_player.get("fullName") or sample_player.get("name") or "Unknown"
+                                                player_pos = sample_player.get("pos") or sample_player.get("position") or "Unknown"
+                                                print(f"   🏈 Sample player: {player_name} ({player_pos})")
                     
                     print(f"   📊 Players exist: {'YES' if players_exist else 'NO'}")
                     print(f"   📊 Total players found: {total_players}")
