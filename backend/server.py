@@ -7,7 +7,7 @@ This is a backup/minimal version to restore basic functionality
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 import os
 import json
 from datetime import datetime
