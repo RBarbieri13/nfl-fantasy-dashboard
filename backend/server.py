@@ -65,6 +65,35 @@ async def shutdown_event():
     if mongo_client:
         mongo_client.close()
 
+# Tank01 API Helper Functions
+def _stats_headers() -> Dict[str, str]:
+    if not RAPIDAPI_KEY:
+        raise HTTPException(status_code=500, detail="RAPIDAPI_KEY not configured on server")
+    return {
+        "X-RapidAPI-Key": RAPIDAPI_KEY,
+        "X-RapidAPI-Host": STATS_HOST,
+        "Accept": "application/json",
+    }
+
+async def _stats_get_try(endpoints: list[str], params: Optional[Dict[str, Any]] = None) -> Any:
+    """Try multiple endpoint names on the STATS host until one succeeds (status < 400)."""
+    headers = _stats_headers()
+    async with httpx.AsyncClient(timeout=30) as client:
+        last_error = None
+        for ep in endpoints:
+            url = f"{STATS_BASE}/{ep}"
+            try:
+                resp = await client.get(url, headers=headers, params=params or {})
+                if resp.status_code < 400:
+                    return resp.json()
+                last_error = (resp.status_code, resp.text)
+            except Exception as e:
+                last_error = (500, str(e))
+        if last_error:
+            code, msg = last_error
+            raise HTTPException(status_code=code, detail=msg)
+        raise HTTPException(status_code=500, detail="All endpoints failed")
+
 # Pydantic models
 class IngestRequest(BaseModel):
     season: int
