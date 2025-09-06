@@ -122,7 +122,6 @@ export function DataTableDashboard() {
     if (mode !== "database") return;
     // Wait until defaults are set
     if (!filters.Season || !filters.Week) return;
-    const controller = new AbortController();
     const fetchData = async () => {
       setLoading(true);
       setError("");
@@ -132,12 +131,9 @@ export function DataTableDashboard() {
         if (filters.Week) params.set("week", filters.Week);
         if (filters.Pos) params.set("pos", filters.Pos);
         if (filters.TEAM) params.set("team", filters.TEAM);
-        if (filters.minFPTS !== undefined) params.set("min_fpts", String(filters.minFPTS));
-        if (filters.maxFPTS !== undefined) params.set("max_fpts", String(filters.maxFPTS));
-        if (filters.minSnaps !== undefined) params.set("min_snaps", String(filters.minSnaps));
-        if (filters.maxSnaps !== undefined) params.set("max_snaps", String(filters.maxSnaps));
+        // Do NOT send slider constraints on first load to avoid over-filtering
         const url = `${BACKEND_URL}/api/data/aggregate?${params.toString()}`;
-        const res = await fetch(url, { signal: controller.signal });
+        const res = await fetch(url);
         if (!res.ok) throw new Error(`Backend returned ${res.status}`);
         const data = await res.json();
         setRawRows(Array.isArray(data.items) ? data.items : []);
@@ -148,8 +144,7 @@ export function DataTableDashboard() {
       }
     };
     fetchData();
-    return () => controller.abort();
-  }, [mode, filters]);
+  }, [mode, filters.Season, filters.Week, filters.Pos, filters.TEAM]);
 
   const filtered = useMemo(() => {
     if (mode === "database") return rawRows; // DB already filtered server-side
