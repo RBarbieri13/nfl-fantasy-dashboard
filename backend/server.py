@@ -467,13 +467,13 @@ async def get_aggregate_data(
             continue
         fpts = to_num(r.get("fantasyPoints") or r.get("FPTS") or r.get("fpts"))
         snaps = to_num(r.get("snaps") or r.get("SnapCount") or r.get("Snaps") or r.get("snapCount"))
-        if min_fpts is not None and (fpts is None or fpts < min_fpts):
+        if min_fpts is not None and (fpts is not None) and (fpts < min_fpts):
             continue
-        if max_fpts is not None and (fpts is not None and fpts > max_fpts):
+        if max_fpts is not None and (fpts is not None) and (fpts > max_fpts):
             continue
-        if min_snaps is not None and (snaps is None or snaps < min_snaps):
+        if min_snaps is not None and (snaps is not None) and (snaps < min_snaps):
             continue
-        if max_snaps is not None and (snaps is not None and snaps > max_snaps):
+        if max_snaps is not None and (snaps is not None) and (snaps > max_snaps):
             continue
         filtered.append(r)
 
