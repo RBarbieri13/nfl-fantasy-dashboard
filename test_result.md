@@ -30,9 +30,9 @@
 ##       -comment: "❌ CRITICAL: /api/odds endpoint no longer exists in current server.py. The endpoint was previously working but has been removed from the codebase. Only basic endpoints (/api/, /api/teams, /api/seasons) and Tank01 Fantasy Stats endpoints are present."
 ##   - task: "Tank01 Fantasy Stats API endpoints"
 ##     implemented: true
-##     working: true
+##     working: false
 ##     file: "/app/backend/server.py"
-##     stuck_count: 0
+##     stuck_count: 1
 ##     priority: "high"
 ##     needs_retesting: false
 ##     status_history:
