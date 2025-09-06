@@ -1,254 +1,168 @@
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.middleware.cors import CORSMiddleware
-import os
-from dotenv import load_dotenv
-from typing import Dict, Any, Optional
-from datetime import datetime
-import httpx
-
-load_dotenv()
-
-app = FastAPI(title="Fantasy Football Timeline API")
-
-# CORS configuration
-origins = os.getenv("CORS_ORIGINS", "*").split(",")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Keys and hosts
-RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
-# Tank01 NFL Fantasy Stats API host
-FANTASY_HOST = os.getenv("RAPIDAPI_FANTASY_HOST", "tank01-fantasy-stats.p.rapidapi.com")
-FANTASY_BASE = f"https://{FANTASY_HOST}"
-
-# Health
-@app.get("/api/")
-async def root():
-    return {"message": "Timeline API running", "status": "ok", "ts": datetime.utcnow().isoformat()}
-
-# Seasons (static)
-@app.get("/api/seasons")
-async def get_seasons():
-    return {
-        "seasons": [
-            {"value": "2024-regular", "label": "2024 Regular Season"},
-            {"value": "2025-regular", "label": "2025 Regular Season"},
-        ]
-    }
-
-# Teams (static)
-@app.get("/api/teams")
-async def get_teams(season: str = "2024-regular"):
-    teams = [
-        {"id": 1, "city": "Atlanta", "name": "Falcons", "abbreviation": "ATL"},
-        {"id": 2, "city": "Buffalo", "name": "Bills", "abbreviation": "BUF"},
-        {"id": 3, "city": "Cincinnati", "name": "Bengals", "abbreviation": "CIN"},
-        {"id": 4, "city": "Dallas", "name": "Cowboys", "abbreviation": "DAL"},
-        {"id": 5, "city": "Denver", "name": "Broncos", "abbreviation": "DEN"},
-        {"id": 6, "city": "Detroit", "name": "Lions", "abbreviation": "DET"},
-        {"id": 7, "city": "Green Bay", "name": "Packers", "abbreviation": "GB"},
-        {"id": 8, "city": "Houston", "name": "Texans", "abbreviation": "HOU"},
-        {"id": 9, "city": "Kansas City", "name": "Chiefs", "abbreviation": "KC"},
-        {"id": 10, "city": "Los Angeles", "name": "Chargers", "abbreviation": "LAC"},
-        {"id": 11, "city": "Los Angeles", "name": "Rams", "abbreviation": "LAR"},
-        {"id": 12, "city": "Miami", "name": "Dolphins", "abbreviation": "MIA"},
-        {"id": 13, "city": "Minnesota", "name": "Vikings", "abbreviation": "MIN"},
-        {"id": 14, "city": "New England", "name": "Patriots", "abbreviation": "NE"},
-        {"id": 15, "city": "New Orleans", "name": "Saints", "abbreviation": "NO"},
-        {"id": 16, "city": "New York", "name": "Giants", "abbreviation": "NYG"},
-        {"id": 17, "city": "New York", "name": "Jets", "abbreviation": "NYJ"},
-        {"id": 18, "city": "Philadelphia", "name": "Eagles", "abbreviation": "PHI"},
-        {"id": 19, "city": "Pittsburgh", "name": "Steelers", "abbreviation": "PIT"},
-        {"id": 20, "city": "San Francisco", "name": "49ers", "abbreviation": "SF"},
-        {"id": 21, "city": "Seattle", "name": "Seahawks", "abbreviation": "SEA"},
-        {"id": 22, "city": "Tampa Bay", "name": "Buccaneers", "abbreviation": "TB"},
-        {"id": 23, "city": "Tennessee", "name": "Titans", "abbreviation": "TEN"},
-        {"id": 24, "city": "Washington", "name": "Commanders", "abbreviation": "WAS"},
-    ]
-    teams.sort(key=lambda x: x.get("abbreviation", ""))
-    return {"teams": teams}
-
-# Timeline mock (kept for UI)
-@app.get("/api/timeline")
-async def get_team_timeline(
-    team: str = Query(..., description="Team abbreviation (e.g., ATL)"),
-    center_week: int = Query(16, description="Center week for timeline"),
-    season: str = Query("2024-regular", description="Season"),
-):
-    return {
-        "team": team,
-        "season": season,
-        "centerWeek": center_week,
-        "weeks": [center_week],
-        "timeline": {f"week_{center_week}": get_mock_week_data(team, center_week)},
-    }
-
-# Week matchups mock
-@app.get("/api/week-matchups")
-async def get_week_matchups(
-    team: str = Query(..., description="Team abbreviation"),
-    season: str = Query("2024-regular", description="Season"),
-):
-    matchups: Dict[int, Dict] = {}
-    opponents = ["BUF", "MIA", "NYJ", "CIN", "BAL", "CLE", "PIT", "HOU", "IND", "TEN", "JAX", "KC", "LAC", "LV", "DEN"]
-    for week in range(1, 19):
-        import random
-        opponent = random.choice([o for o in opponents if o != team])
-        is_home = random.choice([True, False])
-        times = ["Sun 1:00 PM", "Sun 4:05 PM", "Sun 8:20 PM", "Mon 8:15 PM", "Thu 8:15 PM"]
-        game_time = random.choice(times)
-        total = round(random.uniform(42.5, 52.5) * 2) / 2
-        matchups[week] = {
-            "opponent": f"{'vs' if is_home else '@'} {opponent}",
-            "time": game_time,
-            "total": total,
-            "isHome": is_home,
-        }
-    return {"team": team, "season": season, "matchups": matchups}
-
-# ---------------- RapidAPI: Tank01 Fantasy Stats (2024 Week 1 first) ----------------
-
-def _fantasy_headers() -> Dict[str, str]:
-    if not RAPIDAPI_KEY:
-        raise HTTPException(status_code=500, detail="RAPIDAPI_KEY not configured on server")
-    return {
-        "X-RapidAPI-Key": RAPIDAPI_KEY,
-        "X-RapidAPI-Host": FANTASY_HOST,
-        "Accept": "application/json",
-    }
-
-async def _fantasy_get(endpoint: str, params: Optional[Dict[str, Any]] = None) -> Any:
-    url = f"{FANTASY_BASE}/{endpoint}"
-    headers = _fantasy_headers()
-    async with httpx.AsyncClient(timeout=30) as client:
-        try:
-            resp = await client.get(url, headers=headers, params=params or {})
-            resp.raise_for_status()
-            return resp.json()
-        except httpx.HTTPStatusError as e:
-            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
-
-# Note: Endpoint names are based on Tank01 Fantasy Stats API patterns and may need slight adjustment.
-# We'll start with 2024 Week 1 and return raw bodies so we can verify live.
-
-@app.get("/api/nfl/player-week")
-async def nfl_player_week(season: int = Query(2024), week: int = Query(1)):
-    data = await _fantasy_get("getNFLPlayerWeeklyStats", {"season": season, "week": week})
-    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
-
-@app.get("/api/nfl/snap-counts")
-async def nfl_snap_counts(season: int = Query(2024), week: int = Query(1)):
-    data = await _fantasy_get("getNFLSnapCounts", {"season": season, "week": week})
-    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
-
-@app.get("/api/nfl/dfs/salaries")
-async def nfl_dk_salaries(season: int = Query(2024), week: int = Query(1)):
-    data = await _fantasy_get("getNFLDkSalaries", {"season": season, "week": week})
-    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
-
-@app.get("/api/nfl/dfs/projections")
-async def nfl_dk_projections(season: int = Query(2024), week: int = Query(1)):
-    data = await _fantasy_get("getNFLDkProjections", {"season": season, "week": week})
-    return {"success": True, "season": season, "week": week, "data": data.get("body", data)}
-
-# Aggregation: for now, fetch player-week, snap counts, dk salary/proj and return as-is (no DB)
-@app.get("/api/data/aggregate")
-async def data_aggregate(
-    season: Optional[str] = Query(None),
-    week: Optional[str] = Query(None),
-    pos: Optional[str] = Query(None),
-    team: Optional[str] = Query(None),
-    min_fpts: Optional[float] = Query(None),
-    max_fpts: Optional[float] = Query(None),
-    min_snaps: Optional[float] = Query(None),
-    max_snaps: Optional[float] = Query(None),
-    limit: int = 500,
-    page: int = 1,
-):
-    # Only support 2024 Week 1 initial flow unless provided
-    s = int(season) if season else 2024
-    w = int(week) if week else 1
-
-    # Try get player-week stats
-    try:
-        pw = await _fantasy_get("getNFLPlayerWeeklyStats", {"season": s, "week": w})
-        items = pw.get("body", []) if isinstance(pw, dict) else pw
-    except HTTPException as e:
-        items = []
-
-    # Apply very light client-side filtering if keys exist
-    def to_num(x):
-        try:
-            return float(str(x).replace(",", ""))
-        except:
-            return None
-
-    filtered = []
-    for r in (items or []):
-        # r is expected as dict with common fields
-        if pos and str(r.get("pos") or r.get("position") or "").upper() != pos.upper():
-            continue
-        if team and str(r.get("team") or r.get("teamAbv") or r.get("TEAM") or "").upper() != team.upper():
-            continue
-        fpts = to_num(r.get("fantasyPoints") or r.get("FPTS"))
-        snaps = to_num(r.get("snaps") or r.get("SnapCount") or r.get("Snaps"))
-        if min_fpts is not None and (fpts is None or fpts < min_fpts):
-            continue
-        if max_fpts is not None and (fpts is not None and fpts > max_fpts):
-            continue
-        if min_snaps is not None and (snaps is None or snaps < min_snaps):
-            continue
-        if max_snaps is not None and (snaps is not None and snaps > max_snaps):
-            continue
-        filtered.append(r)
-
-    # Pagination (simple)
-    start = (page - 1) * limit
-    end = start + limit
-    page_items = filtered[start:end]
-
-    return {"items": page_items, "count": len(filtered), "season": s, "week": w}
-
-# ---------------------- Helpers ----------------------
-
-def get_mock_week_data(team: str, week: int) -> dict:
-    import random
-    opponents = [
-        "BUF","MIA","NYJ","CIN","BAL","CLE","PIT","HOU","IND","TEN","JAX","KC","LAC","LV","DEN"
-    ]
-    opponent = random.choice([o for o in opponents if o != team])
-    is_home = random.choice([True, False])
-    def fp(a,b):
-        return round(random.uniform(a,b),2)
-    def qb(name):
-        return {"name": name, "position": "QB", "team": team, "opponent": opponent, "isHome": is_home,
-                "passing": {"attempts": random.randint(25,45), "completions": random.randint(15,35), "yards": random.randint(180,380), "touchdowns": random.randint(0,4)},
-                "rushing": {"attempts": random.randint(1,6), "yards": random.randint(-3,30), "touchdowns": random.randint(0,1)},
-                "receiving": {"targets":0, "receptions":0, "yards":0, "touchdowns":0},
-                "fantasyPoints": fp(12,30)}
-    def rb(name):
-        return {"name": name, "position": "RB", "team": team, "opponent": opponent, "isHome": is_home,
-                "passing": {"attempts":0,"completions":0,"yards":0,"touchdowns":0},
-                "rushing": {"attempts": random.randint(10,24), "yards": random.randint(35,140), "touchdowns": random.randint(0,2)},
-                "receiving": {"targets": random.randint(2,7), "receptions": random.randint(1,6), "yards": random.randint(5,55), "touchdowns": random.randint(0,1)},
-                "fantasyPoints": fp(6,24)}
-    def wr(name):
-        return {"name": name, "position": "WR", "team": team, "opponent": opponent, "isHome": is_home,
-                "passing": {"attempts":0,"completions":0,"yards":0,"touchdowns":0},
-                "rushing": {"attempts": random.randint(0,2), "yards": random.randint(-2,12), "touchdowns": random.randint(0,1)},
-                "receiving": {"targets": random.randint(4,12), "receptions": random.randint(2,8), "yards": random.randint(28,130), "touchdowns": random.randint(0,2)},
-                "fantasyPoints": fp(5,28)}
-    def te(name):
-        return {"name": name, "position": "TE", "team": team, "opponent": opponent, "isHome": is_home,
-                "passing": {"attempts":0,"completions":0,"yards":0,"touchdowns":0},
-                "rushing": {"attempts":0, "yards":0, "touchdowns":0},
-                "receiving": {"targets": random.randint(3,9), "receptions": random.randint(2,7), "yards": random.randint(12,82), "touchdowns": random.randint(0,2)},
-                "fantasyPoints": fp(4,18)}
-    return {"week": week, "players": {"QB": [qb(f"{team} QB1")], "RB": [rb(f"{team} RB1"), rb(f"{team} RB2")], "WR": [wr(f"{team} WR1"), wr(f"{team} WR2"), wr(f"{team} WR3")], "TE": [te(f"{team} TE1"), te(f"{team} TE2")]}}
+@@
+-RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
+-# Tank01 NFL Fantasy Stats API host
+-FANTASY_HOST = os.getenv("RAPIDAPI_FANTASY_HOST", "tank01-fantasy-stats.p.rapidapi.com")
+-FANTASY_BASE = f"https://{FANTASY_HOST}"
++RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
++# Tank01 NFL Fantasy Stats API host (may not have all endpoints we need)
++FANTASY_HOST = os.getenv("RAPIDAPI_FANTASY_HOST", "tank01-fantasy-stats.p.rapidapi.com")
++FANTASY_BASE = f"https://{FANTASY_HOST}"
++# Tank01 NFL Live In-Game Stats host (used for games/box scores)
++STATS_HOST = os.getenv("RAPIDAPI_STATS_HOST", "tank01-nfl-live-in-game-real-time-statistics-nfl.p.rapidapi.com")
++STATS_BASE = f"https://{STATS_HOST}"
+@@
+ def _fantasy_headers() -> Dict[str, str]:
+@@
+     return {
+         "X-RapidAPI-Key": RAPIDAPI_KEY,
+-        "X-RapidAPI-Host": FANTASY_HOST,
++        "X-RapidAPI-Host": FANTASY_HOST,
+         "Accept": "application/json",
+     }
+ 
+ async def _fantasy_get(endpoint: str, params: Optional[Dict[str, Any]] = None) -> Any:
+@@
+         except Exception as e:
+             raise HTTPException(status_code=500, detail=str(e))
++
++def _stats_headers() -> Dict[str, str]:
++    if not RAPIDAPI_KEY:
++        raise HTTPException(status_code=500, detail="RAPIDAPI_KEY not configured on server")
++    return {
++        "X-RapidAPI-Key": RAPIDAPI_KEY,
++        "X-RapidAPI-Host": STATS_HOST,
++        "Accept": "application/json",
++    }
++
++async def _stats_get_try(endpoints: list[str], params: Optional[Dict[str, Any]] = None) -> Any:
++    """Try multiple endpoint names on the STATS host until one succeeds (status < 400)."""
++    headers = _stats_headers()
++    async with httpx.AsyncClient(timeout=30) as client:
++        last_error = None
++        for ep in endpoints:
++            url = f"{STATS_BASE}/{ep}"
++            try:
++                resp = await client.get(url, headers=headers, params=params or {})
++                if resp.status_code < 400:
++                    return resp.json()
++                last_error = (resp.status_code, resp.text)
++            except Exception as e:
++                last_error = (500, str(e))
++        if last_error:
++            code, msg = last_error
++            raise HTTPException(status_code=code, detail=msg)
++        raise HTTPException(status_code=500, detail="All endpoints failed")
++
++# Games by date (try likely endpoint names)
++@app.get("/api/nfl/games-by-date")
++async def nfl_games_by_date(game_date: str = Query(..., description="YYYYMMDD")):
++    data = await _stats_get_try([
++        "getNFLGamesForDate",
++        "getNFLGamesByDate",
++        "getNFLGames",
++    ], {"gameDate": game_date})
++    return {"success": True, "game_date": game_date, "data": data.get("body", data)}
++
++# Box score for a game (try likely endpoint names)
++@app.get("/api/nfl/boxscore")
++async def nfl_boxscore(game_id: str = Query(..., description="AWY@HOME_YYYYMMDD"), fantasy_points: bool = Query(True)):
++    params = {"gameID": game_id}
++    if fantasy_points:
++        params["fantasyPoints"] = "true"
++    data = await _stats_get_try([
++        "getNFLBoxScore",
++        "getNFLGameBoxScore",
++        "getNFLBoxscores",
++    ], params)
++    return {"success": True, "game_id": game_id, "data": data.get("body", data)}
+@@
+-    # Only support 2024 Week 1 initial flow unless provided
+-    s = int(season) if season else 2024
+-    w = int(week) if week else 1
+-
+-    # Try get player-week stats
+-    try:
+-        pw = await _fantasy_get("getNFLPlayerWeeklyStats", {"season": s, "week": w})
+-        items = pw.get("body", []) if isinstance(pw, dict) else pw
+-    except HTTPException as e:
+-        items = []
+-
+-    # Apply very light client-side filtering if keys exist
++    # Only support 2024 Week 1 initial flow unless provided
++    s = int(season) if season else 2024
++    w = int(week) if week else 1
++
++    # Map week to known 2024 dates (Week 1)
++    week_dates = {
++        1: ["20240905", "20240908", "20240909"],
++    }
++
++    items = []
++    dates = week_dates.get(w, [])
++    for d in dates:
++        try:
++            games_resp = await nfl_games_by_date(d)  # type: ignore
++            games = games_resp.get("data", []) if isinstance(games_resp, dict) else []
++        except Exception:
++            games = []
++        # Extract gameIDs
++        game_ids = []
++        for g in games:
++            gid = g.get("gameID") or g.get("gameId") or g.get("game")
++            if not gid:
++                # Try compose from away/home/date if present
++                away = g.get("away") or g.get("awayTeam") or g.get("awayAbv")
++                home = g.get("home") or g.get("homeTeam") or g.get("homeAbv")
++                if away and home:
++                    gid = f"{away}@{home}_{d}"
++            if gid:
++                game_ids.append(gid)
++        # Fetch box scores
++        for gid in game_ids:
++            try:
++                bs = await nfl_boxscore(gid)  # type: ignore
++                body = bs.get("data", {}) if isinstance(bs, dict) else {}
++                # Try common body shapes: a dict with players list or nested by team
++                players = []
++                if isinstance(body, dict):
++                    if "players" in body and isinstance(body["players"], list):
++                        players = body["players"]
++                    elif "home" in body and "away" in body:
++                        # combine rosters
++                        for side in ["home", "away"]:
++                            roster = body.get(side, {}).get("players") or body.get(side, {}).get("roster")
++                            if isinstance(roster, list):
++                                players.extend(roster)
++                if isinstance(players, list):
++                    items.extend(players)
++            except Exception:
++                continue
++
++    # Apply very light filtering if keys exist
+     def to_num(x):
+         try:
+             return float(str(x).replace(",", ""))
+         except:
+             return None
+@@
+-        if pos and str(r.get("pos") or r.get("position") or "").upper() != pos.upper():
++        if pos and str(r.get("pos") or r.get("position") or r.get("Pos") or "").upper() != pos.upper():
+             continue
+-        if team and str(r.get("team") or r.get("teamAbv") or r.get("TEAM") or "").upper() != team.upper():
++        if team and str(r.get("team") or r.get("teamAbv") or r.get("TEAM") or r.get("teamAbv2") or "").upper() != team.upper():
+             continue
+-        fpts = to_num(r.get("fantasyPoints") or r.get("FPTS"))
+-        snaps = to_num(r.get("snaps") or r.get("SnapCount") or r.get("Snaps"))
++        fpts = to_num(r.get("fantasyPoints") or r.get("FPTS") or r.get("fpts"))
++        snaps = to_num(r.get("snaps") or r.get("SnapCount") or r.get("Snaps") or r.get("snapCount"))
+         if min_fpts is not None and (fpts is None or fpts < min_fpts):
+             continue
+         if max_fpts is not None and (fpts is not None and fpts > max_fpts):
+             continue
+         if min_snaps is not None and (snaps is None or snaps < min_snaps):
+             continue
+         if max_snaps is not None and (snaps is not None and snaps > max_snaps):
+             continue
+         filtered.append(r)
+@@
+     return {"items": page_items, "count": len(filtered), "season": s, "week": w}
