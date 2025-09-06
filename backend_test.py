@@ -10,9 +10,9 @@ import sys
 import os
 from datetime import datetime
 
-# Get backend URL from environment - use internal URL for testing
-BACKEND_URL = "http://localhost:8001"
-API_BASE = f"{BACKEND_URL}"
+# Get backend URL from environment - use production URL for testing
+BACKEND_URL = "https://ff-simplified.preview.emergentagent.com"
+API_BASE = f"{BACKEND_URL}/api"
 
 class DraftPrepAPITester:
     def __init__(self):
