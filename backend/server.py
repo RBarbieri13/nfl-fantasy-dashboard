@@ -395,7 +395,7 @@ async def get_aggregate_data(
                             "DATE": f"{d[:4]}-{d[4:6]}-{d[6:8]}",
                             "TEAM": team_abv,
                             "OPP": opp,
-                            "FPTS": fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts")),
+                            "FPTS": fnum(p.get("fantasyPoints") or p.get("FPTS") or p.get("fpts") or (p.get("fantasyPointsDefault", {}).get("PPR") if isinstance(p.get("fantasyPointsDefault"), dict) else None)),
                             "Snaps": fnum(p.get("snaps") or p.get("SnapCount") or p.get("Snaps") or p.get("snapCount")),
                             "RushAtt": fnum(p.get("rushAttempts") or p.get("rushAtt") or p.get("RushAtt")),
                             "RushYds": fnum(p.get("rushYards") or p.get("rushYds") or p.get("RushYds")),
