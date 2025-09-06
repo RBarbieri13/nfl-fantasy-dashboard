@@ -122,6 +122,7 @@ export function DataTableDashboard() {
     if (mode !== "database") return;
     // Wait until defaults are set
     if (!filters.Season || !filters.Week) return;
+    const controller = new AbortController();
     const fetchData = async () => {
       setLoading(true);
       setError("");
