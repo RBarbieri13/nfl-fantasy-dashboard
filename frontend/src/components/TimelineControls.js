@@ -146,11 +146,16 @@ export const TimelineControls = ({
                 onChange={(e) => setSelectedSeason(e.target.value)}
                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               >
-                {seasons.map((season) => (
-                  <option key={season.value} value={season.value}>
-                    {season.label.replace(' Regular Season', '')}
-                  </option>
-                ))}
+                {Array.isArray(seasons) && seasons.map((season, idx) => {
+                  const value = (season && (season.value ?? season)) ?? `season-${idx}`;
+                  const rawLabel = season && season.label ? season.label : String(season && season.value ? season.value : season || "");
+                  const label = rawLabel ? String(rawLabel).replace(' Regular Season', '') : String(value);
+                  return (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
