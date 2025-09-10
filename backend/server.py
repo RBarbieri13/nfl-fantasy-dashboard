@@ -102,7 +102,7 @@ async def get_timeline(team: str = "ATL", center_week: int = 16):
     }
 
 # Ingest status endpoint
-@app.get("/ingest/status")
+@app.get("/api/ingest/status")
 async def get_ingest_status():
     try:
         if db is None:
