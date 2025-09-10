@@ -28,6 +28,17 @@
 ##       -working: false
 ##       -agent: "testing"
 ##       -comment: "❌ CRITICAL: /api/odds endpoint no longer exists in current server.py. The endpoint was previously working but has been removed from the codebase. Only basic endpoints (/api/, /api/teams, /api/seasons) and Tank01 Fantasy Stats endpoints are present."
+##   - task: "NFLVerse ingestion endpoints (bootstrap + load_week)"
+##     implemented: true
+##     working: unknown
+##     file: "/app/backend/server.py"
+##     stuck_count: 0
+##     priority: "critical"
+##     needs_retesting: true
+##     status_history:
+##       -working: false
+##       -agent: "main"
+##       -comment: "Added /api/nflverse/bootstrap and /api/nflverse/load_week to populate Mongo from nfl-data-py. /api/data/aggregate now reads from DB and enriches snaps."
 ##   - task: "Tank01 Fantasy Stats API endpoints"
 ##     implemented: true
 ##     working: true
