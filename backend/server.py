@@ -267,8 +267,8 @@ async def get_aggregate_data(
             else:
                 query_filter["Snaps"] = {"$lte": max_snaps}
         
-        # Get data from database
-        collection = db["player_stats"]
+        # Get data from NFLVerse collections
+        collection = db["nflverse_box_scores"]
         
         # Get total count
         total_count = await collection.count_documents(query_filter)
