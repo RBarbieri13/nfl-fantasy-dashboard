@@ -292,5 +292,208 @@ async def get_aggregate_data(
     except Exception as e:
         return {"items": [], "count": 0, "error": str(e)}
 
+# NFLVerse ingestion endpoints
+@app.post("/nflverse/bootstrap")
+async def nflverse_bootstrap():
+    """Bootstrap NFLVerse data for multiple seasons"""
+    try:
+        # Import nfl-data-py functions
+        try:
+            import nfl_data_py as nfl
+        except ImportError:
+            raise HTTPException(status_code=500, detail="nfl-data-py not installed")
+        
+        if db is None:
+            raise HTTPException(status_code=500, detail="Database not connected")
+        
+        # Load multiple seasons of data
+        seasons = [2023, 2024, 2025]
+        total_box_scores = 0
+        total_snap_counts = 0
+        
+        for season in seasons:
+            try:
+                # Weekly data
+                df_weekly = nfl.import_weekly_data(years=[season])
+                box_docs = []
+                for _, r in df_weekly.iterrows():
+                    doc = {
+                        "PlayerID": str(r.get("player_id") or r.get("gsis_id") or ""),
+                        "Player": str(r.get("player_name") or r.get("player_display_name") or ""),
+                        "Pos": str(r.get("position") or ""),
+                        "Season": str(r.get("season") or ""),
+                        "Week": str(r.get("week") or ""),
+                        "DATE": str(r.get("game_date") or ""),
+                        "TEAM": str(r.get("recent_team") or ""),
+                        "OPP": str(r.get("opponent_team") or ""),
+                        "FPTS": float(r.get("fantasy_points_ppr") or 0),
+                        "RushAtt": int(r.get("rush_attempts") or 0),
+                        "RushYds": int(r.get("rushing_yards") or 0),
+                        "RushTD": int(r.get("rushing_tds") or 0),
+                        "Tgt": int(r.get("targets") or 0),
+                        "Rec": int(r.get("receptions") or 0),
+                        "RecYds": int(r.get("receiving_yards") or 0),
+                        "RecTD": int(r.get("receiving_tds") or 0),
+                        "PassAtt": int(r.get("attempts") or 0),
+                        "PassYds": int(r.get("passing_yards") or 0),
+                        "PassTD": int(r.get("passing_tds") or 0),
+                        "INT": int(r.get("interceptions") or 0),
+                    }
+                    box_docs.append(doc)
+                
+                # Upsert box scores
+                if box_docs:
+                    collection = db["nflverse_box_scores"]
+                    for doc in box_docs:
+                        await collection.replace_one(
+                            {"Season": doc["Season"], "Week": doc["Week"], "Player": doc["Player"], "TEAM": doc["TEAM"]},
+                            doc,
+                            upsert=True
+                        )
+                    total_box_scores += len(box_docs)
+                
+                # Snap counts
+                try:
+                    df_snaps = nfl.import_snap_counts(years=[season])
+                    snap_docs = []
+                    for _, r in df_snaps.iterrows():
+                        doc = {
+                            "PlayerID": str(r.get("player_id") or ""),
+                            "Player": str(r.get("player") or ""),
+                            "Season": str(r.get("season") or ""),
+                            "Week": str(r.get("week") or ""),
+                            "TEAM": str(r.get("team") or ""),
+                            "Snaps": int(r.get("offense_snaps") or 0),
+                        }
+                        snap_docs.append(doc)
+                    
+                    if snap_docs:
+                        collection = db["nflverse_snap_counts"]
+                        for doc in snap_docs:
+                            await collection.replace_one(
+                                {"Season": doc["Season"], "Week": doc["Week"], "PlayerID": doc["PlayerID"], "TEAM": doc["TEAM"]},
+                                doc,
+                                upsert=True
+                            )
+                        total_snap_counts += len(snap_docs)
+                except Exception as e:
+                    print(f"Snap counts failed for {season}: {e}")
+                    
+            except Exception as e:
+                print(f"Season {season} failed: {e}")
+                continue
+        
+        return {
+            "status": "ok", 
+            "inserted_or_updated": {
+                "box_scores": total_box_scores, 
+                "snap_counts": total_snap_counts
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Bootstrap failed: {str(e)}")
+
+@app.post("/nflverse/load_week")
+async def nflverse_load_week(request: dict):
+    """Load a single season/week (weekly data + snap counts) into Mongo."""
+    try:
+        season = request.get("season", 2025)
+        week = request.get("week", 1)
+        
+        # Import nfl-data-py functions
+        try:
+            import nfl_data_py as nfl
+        except ImportError:
+            raise HTTPException(status_code=500, detail="nfl-data-py not installed")
+        
+        if db is None:
+            raise HTTPException(status_code=500, detail="Database not connected")
+        
+        # Weekly data for the specific week
+        df_weekly = nfl.import_weekly_data(years=[season])
+        df_weekly = df_weekly[(df_weekly["season"] == season) & (df_weekly["week"] == week)]
+        
+        box_docs = []
+        for _, r in df_weekly.iterrows():
+            doc = {
+                "PlayerID": str(r.get("player_id") or r.get("gsis_id") or ""),
+                "Player": str(r.get("player_name") or r.get("player_display_name") or ""),
+                "Pos": str(r.get("position") or ""),
+                "Season": str(r.get("season") or ""),
+                "Week": str(r.get("week") or ""),
+                "DATE": str(r.get("game_date") or ""),
+                "TEAM": str(r.get("recent_team") or ""),
+                "OPP": str(r.get("opponent_team") or ""),
+                "FPTS": float(r.get("fantasy_points_ppr") or 0),
+                "RushAtt": int(r.get("rush_attempts") or 0),
+                "RushYds": int(r.get("rushing_yards") or 0),
+                "RushTD": int(r.get("rushing_tds") or 0),
+                "Tgt": int(r.get("targets") or 0),
+                "Rec": int(r.get("receptions") or 0),
+                "RecYds": int(r.get("receiving_yards") or 0),
+                "RecTD": int(r.get("receiving_tds") or 0),
+                "PassAtt": int(r.get("attempts") or 0),
+                "PassYds": int(r.get("passing_yards") or 0),
+                "PassTD": int(r.get("passing_tds") or 0),
+                "INT": int(r.get("interceptions") or 0),
+            }
+            box_docs.append(doc)
+        
+        # Upsert box scores
+        c1 = 0
+        if box_docs:
+            collection = db["nflverse_box_scores"]
+            for doc in box_docs:
+                await collection.replace_one(
+                    {"Season": doc["Season"], "Week": doc["Week"], "Player": doc["Player"], "TEAM": doc["TEAM"]},
+                    doc,
+                    upsert=True
+                )
+            c1 = len(box_docs)
+        
+        # Snap counts for the specific week (if available)
+        c2 = 0
+        try:
+            df_snaps = nfl.import_snap_counts(years=[season])
+            df_snaps = df_snaps[(df_snaps["season"] == season) & (df_snaps["week"] == week)]
+            
+            snap_docs = []
+            for _, r in df_snaps.iterrows():
+                doc = {
+                    "PlayerID": str(r.get("player_id") or ""),
+                    "Player": str(r.get("player") or ""),
+                    "Season": str(r.get("season") or ""),
+                    "Week": str(r.get("week") or ""),
+                    "TEAM": str(r.get("team") or ""),
+                    "Snaps": int(r.get("offense_snaps") or 0),
+                }
+                snap_docs.append(doc)
+            
+            if snap_docs:
+                collection = db["nflverse_snap_counts"]
+                for doc in snap_docs:
+                    await collection.replace_one(
+                        {"Season": doc["Season"], "Week": doc["Week"], "PlayerID": doc["PlayerID"], "TEAM": doc["TEAM"]},
+                        doc,
+                        upsert=True
+                    )
+                c2 = len(snap_docs)
+        except Exception as e:
+            print(f"Snap counts failed: {e}")
+        
+        return {
+            "status": "ok", 
+            "season": season, 
+            "week": week, 
+            "inserted_or_updated": {
+                "box_scores": c1, 
+                "snap_counts": c2
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Load week failed: {str(e)}")
+
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8001)
