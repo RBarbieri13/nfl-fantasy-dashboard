@@ -225,7 +225,7 @@ async def bootstrap_ingestion():
         raise HTTPException(status_code=500, detail=f"Bootstrap failed: {str(e)}")
 
 # Data aggregation endpoint
-@app.get("/data/aggregate")
+@app.get("/api/data/aggregate")
 async def get_aggregate_data(
     season: Optional[str] = None,
     week: Optional[str] = None,
