@@ -394,7 +394,7 @@ async def nflverse_bootstrap():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Bootstrap failed: {str(e)}")
 
-@app.post("/nflverse/load_week")
+@app.post("/api/nflverse/load_week")
 async def nflverse_load_week(request: dict):
     """Load a single season/week (weekly data + snap counts) into Mongo."""
     try:
