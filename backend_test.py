@@ -875,8 +875,8 @@ class DraftPrepAPITester:
         print(f"Testing backend at: {API_BASE}")
         print(f"Test started at: {datetime.now().isoformat()}")
         
-        # Run REVIEW REQUEST TANK01 TESTS FIRST
-        self.test_review_request_tank01_endpoints()
+        # Run REVIEW REQUEST NFLVerse 2025 Week 1 TESTS FIRST
+        self.test_review_request_nflverse_2025_week1()
         
         # Run other test suites
         self.test_backend_service_status()
