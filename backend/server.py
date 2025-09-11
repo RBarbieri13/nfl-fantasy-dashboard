@@ -293,7 +293,7 @@ async def get_aggregate_data(
         return {"items": [], "count": 0, "error": str(e)}
 
 # NFLVerse ingestion endpoints
-@app.post("/nflverse/bootstrap")
+@app.post("/api/nflverse/bootstrap")
 async def nflverse_bootstrap():
     """Bootstrap NFLVerse data for multiple seasons"""
     try:
