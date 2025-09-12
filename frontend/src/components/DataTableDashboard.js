@@ -330,32 +330,104 @@ export function DataTableDashboard() {
     localStorage.removeItem(LOCAL_KEY);
   };
 
+  const handleViewChange = (view) => {
+    setCurrentView(view);
+    setVisibleColumns(new Set(VIEWS[view]));
+  };
+
+  const visibleColumnDefs = useMemo(() => 
+    COLUMN_DEFS.filter(col => visibleColumns.has(col.key)), 
+    [visibleColumns]
+  );
+
+  // Group columns by their group property
+  const columnGroups = useMemo(() => {
+    const groups = [];
+    GROUP_ORDER.forEach(groupName => {
+      const groupCols = visibleColumnDefs.filter(col => col.group === groupName);
+      if (groupCols.length > 0) {
+        groups.push({ group: groupName, columns: groupCols });
+      }
+    });
+    return groups;
+  }, [visibleColumnDefs]);
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="mx-auto px-3 py-4 max-w-[98vw]">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Aggregated Data Table</h1>
-            <p className="text-sm text-gray-600">Upload CSV/JSON or load from database with filters, sorting, and sliders.</p>
+    <div className="min-h-screen bg-slate-900 text-slate-100">
+      <div className="mx-auto px-4 py-6 max-w-[98vw]">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-slate-800 to-slate-700 border border-slate-600 rounded-xl shadow-xl">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-blue-500 flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-slate-100">Fantasy Flex</h1>
+                <div className="text-xs text-slate-400">NFL Player Stats Studio</div>
+              </div>
+            </div>
+            
+            {/* Search Bar */}
+            <div className="flex items-center gap-3 h-10 bg-slate-800 border border-slate-600 rounded-lg px-3 shadow-lg min-w-[300px]">
+              <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5"></path>
+              </svg>
+              <input 
+                type="text"
+                placeholder="Search player (press / to focus)…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 bg-transparent outline-none text-slate-100 placeholder-slate-400"
+              />
+              <div className="text-xs text-slate-500">⌘K</div>
+            </div>
           </div>
+
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 bg-white border rounded px-2 py-1">
-              <span className="text-sm text-gray-700">Source:</span>
-              <label className="text-sm flex items-center gap-1">
-                <input type="radio" name="source" value="upload" checked={mode==="upload"} onChange={()=>setMode("upload")} /> Upload
+            <div className="flex items-center gap-2 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2">
+              <span className="text-sm text-slate-300">Source:</span>
+              <label className="text-sm flex items-center gap-1 text-slate-200">
+                <input 
+                  type="radio" 
+                  name="source" 
+                  value="upload" 
+                  checked={mode==="upload"} 
+                  onChange={()=>setMode("upload")}
+                  className="text-emerald-500" 
+                /> Upload
               </label>
-              <label className="text-sm flex items-center gap-1">
-                <input type="radio" name="source" value="database" checked={mode==="database"} onChange={()=>setMode("database")} /> Database
+              <label className="text-sm flex items-center gap-1 text-slate-200">
+                <input 
+                  type="radio" 
+                  name="source" 
+                  value="database" 
+                  checked={mode==="database"} 
+                  onChange={()=>setMode("database")}
+                  className="text-emerald-500" 
+                /> Database
               </label>
             </div>
+            
             {mode === "upload" && (
-              <label className="px-3 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 cursor-pointer">
-                Upload CSV/JSON
-                <input type="file" className="hidden" accept=".csv,.json" onChange={(e) => handleFiles(e.target.files)} />
-              </label>
-            )}
-            {mode === "upload" && (
-              <button onClick={clearData} className="px-3 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">Clear</button>
+              <>
+                <label className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white text-sm rounded-lg hover:from-emerald-700 hover:to-emerald-600 cursor-pointer shadow-lg transition-all">
+                  <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" />
+                  </svg>
+                  Upload CSV/JSON
+                  <input type="file" className="hidden" accept=".csv,.json" onChange={(e) => handleFiles(e.target.files)} />
+                </label>
+                <button 
+                  onClick={clearData} 
+                  className="px-4 py-2 bg-slate-700 text-slate-200 text-sm rounded-lg hover:bg-slate-600 border border-slate-600 transition-all"
+                >
+                  Clear
+                </button>
+              </>
             )}
           </div>
         </div>
