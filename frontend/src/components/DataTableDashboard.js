@@ -109,6 +109,10 @@ export function DataTableDashboard() {
   const [mode, setMode] = useState(() => localStorage.getItem(LOCAL_MODE_KEY) || "upload");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [currentView, setCurrentView] = useState("Overview");
+  const [visibleColumns, setVisibleColumns] = useState(new Set(VIEWS.Overview));
+  const [selectedRow, setSelectedRow] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Load from localStorage
   useEffect(() => {
@@ -200,8 +204,7 @@ export function DataTableDashboard() {
   }, [mode, filters.Season, filters.Week, filters.Pos, filters.TEAM]);
 
   const filtered = useMemo(() => {
-    if (mode === "database") return rawRows; // DB already filtered server-side
-    return rawRows.filter(r => {
+    let result = mode === "database" ? rawRows : rawRows.filter(r => {
       const Season = String(r.Season || r.Year || "").trim();
       const Week = String(r.Week || "").trim();
       const Pos = String(r.Pos || "").trim();
@@ -218,7 +221,17 @@ export function DataTableDashboard() {
       if (Snaps > (filters.maxSnaps ?? Infinity)) return false;
       return true;
     });
-  }, [rawRows, filters, mode]);
+
+    // Apply search query
+    if (searchQuery) {
+      result = result.filter(r => 
+        r.Player?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        r.TEAM?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    return result;
+  }, [rawRows, filters, mode, searchQuery]);
 
   const sorted = useMemo(() => {
     const k = sort.key;
