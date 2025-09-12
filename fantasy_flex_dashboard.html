@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fantasy Flex — NFL Player Stats Studio</title>
+<style>
+  /* ------------------------------
+     Design Tokens
+  --------------------------------*/
+  :root {
+    --bg: #0b0f1a;
+    --panel: #111827;
+    --panel-2: #0f172a;
+    --panel-3: #0c1324;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --accent: #22c55e;
+    --accent-2: #60a5fa;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --ok: #10b981;
+    --border: #1f2937;
+    --chip: #111827;
+    --chip-border: #273244;
+    --shadow: 0 10px 40px rgba(0,0,0,.35);
+    --radius: 10px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    --row-h: 34px;       /* Compact default */
+    --cell-pad-x: 8px;
+    --cell-pad-y: 4px;
+    --hdr-h: 36px;
+    --hdr2-h: 28px;
+    --chip-h: 28px;
+    --fz: 13px;
+    --fz-sm: 12px;
+    --fz-xs: 11px;
+  }
+  [data-theme="light"] {
+    --bg: #f7f7fb;
+    --panel: #ffffff;
+    --panel-2: #f2f5fb;
+    --panel-3: #e9eef8;
+    --text: #0b1020;
+    --muted: #4b5563;
+    --accent: #16a34a;
+    --accent-2: #2563eb;
+    --border: #dbe1ef;
+    --chip: #f9fafb;
+    --chip-border: #e5e7eb;
+    --shadow: 0 10px 30px rgba(0,0,0,.12);
+  }
+
+  /* Reset + base */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    color: var(--text);
+    background: radial-gradient(1200px 800px at 10% -10%, #0e162a 0%, transparent 50%), 
+                radial-gradient(1000px 900px at 110% -10%, #0b1223 0%, transparent 50%),
+                var(--bg);
+    letter-spacing: .2px;
+  }
+  button, select, input { font-family: inherit; font-size: 13px; }
+  h1,h2,h3 { margin: 0; font-weight: 650; }
+  a { color: var(--accent-2); text-decoration: none; }
+
+  /* Layout */
+  .app {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    height: 100dvh;
+    max-width: 1600px;
+    margin: 0 auto;
+    gap: 10px;
+    padding: 12px 16px 16px;
+  }
+
+  /* Top Bar */
+  .topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; background: linear-gradient(90deg, #0c1426, #0d1a34);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .brand svg { width: 28px; height: 28px; }
+  .brand h1 { font-size: 18px; letter-spacing: .4px; }
+  .searchbar {
+    display: flex; align-items: center; gap: 10px; height: 40px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0 12px;
+    box-shadow: var(--shadow);
+  }
+  .searchbar input {
+    flex: 1; background: transparent; outline: none; border: 0; color: var(--text);
+  }
+  .toolbar {
+    display: flex; gap: 8px; align-items: center; justify-content: flex-end;
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, var(--panel), var(--panel-3)); color: var(--text);
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .btn:hover { border-color: #384153; }
+  .btn.primary { background: linear-gradient(180deg, #0b963a, #05843a); border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.03); }
+  .icon { width: 14px; height: 14px; opacity: .8; }
+
+  /* Filter Bar (row 2) */
+  .filters {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 10px;
+  }
+  .fgroup { display: flex; flex-direction: column; gap: 6px; }
+  .fgroup > label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .fgroup .control, .segmented {
+    display: inline-flex; align-items: center; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden;
+  }
+  .control input, .control select {
+    background: transparent; border: 0; outline: none; color: var(--text);
+    padding: 8px; height: 34px;
+  }
+  .control input[type="number"] { width: 80px; }
+  .segmented { height: 34px; }
+  .segmented button {
+    background: transparent; border: 0; color: var(--muted); padding: 7px 10px; cursor: pointer;
+  }
+  .segmented button.active {
+    color: var(--text); background: linear-gradient(180deg, #1b2439, #131b2d);
+  }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 6px;
+  }
+  .chip {
+    height: var(--chip-h); display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 10px; border: 1px solid var(--chip-border); border-radius: 999px;
+    background: var(--chip); color: var(--text); cursor: pointer; user-select: none;
+  }
+  .chip.active { background: #143056; border-color: #33517b; }
+  .chip .x { font-weight: 700; opacity: .6; }
+  .inline {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .range { display: flex; gap: 8px; align-items: center; }
+  .range input { width: 90px; }
+
+  .filters .fgroup:nth-child(1) { grid-column: span 2; }
+  .filters .fgroup:nth-child(2) { grid-column: span 2; }
+  .filters .fgroup:nth-child(3) { grid-column: span 3; }
+  .filters .fgroup:nth-child(4) { grid-column: span 3; }
+  .filters .fgroup:nth-child(5) { grid-column: span 2; }
+  .filters .fgroup:nth-child(6) { grid-column: span 12; }
+
+  /* Active Chips row (row 3) */
+  .active-chips {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 6px 2px 0;
+  }
+  .active-chips .badge {
+    height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel); display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
+  }
+  .badge strong { color: var(--text); font-weight: 600; }
+
+  /* Views + Split Bar (row 4 header) */
+  .views {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+    box-shadow: var(--shadow);
+  }
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    height: 34px; padding: 0 12px; border: 1px solid var(--border); background: var(--panel-2);
+    border-radius: 999px; color: var(--muted); cursor: pointer;
+  }
+  .tab.active { color: var(--text); background: linear-gradient(180deg, #1b2439, #131b2d); }
+  .splitter { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+  .select {
+    height: 32px; display: inline-flex; align-items: center; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--panel-2);
+  }
+  .select select { border: 0; background: transparent; padding: 6px 10px; color: var(--text); }
+
+  /* Table */
+  .table-wrap {
+    position: relative; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+    display: grid; grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .table-wrap .right-drawer { border-left: 1px solid var(--border); background: var(--panel-2); }
+  .table { overflow: auto; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fz); line-height: 1.25; }
+  thead th {
+    position: sticky; top: 0; z-index: 3;
+    background: linear-gradient(180deg, #0f1730, #0f162a);
+    color: #cbd5e1; text-align: right; font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  thead tr.group th {
+    height: var(--hdr-h); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: #9fb1d4;
+    border-bottom: 1px solid var(--border);
+  }
+  thead tr.names th { height: var(--hdr2-h); }
+  tbody td {
+    height: var(--row-h); border-bottom: 1px solid var(--border);
+    padding: var(--cell-pad-y) var(--cell-pad-x); text-align: right; white-space: nowrap;
+  }
+  tbody tr:hover td { background: rgba(96,165,250,.05); }
+  tbody td:first-child, thead th:first-child {
+    position: sticky; left: 0; z-index: 2; background: linear-gradient(180deg, #0f1730, #0f162a);
+  }
+  tbody td:first-child { background: var(--panel); }
+  td.name { text-align: left; }
+  .sub { color: var(--muted); font-size: var(--fz-xs); }
+  .pos-badge { font-weight: 700; font-size: var(--fz-xs); padding: 2px 6px; border-radius: 4px; }
+  .pos-RB { background: rgba(34,197,94,.15); color: #86efac; }
+  .pos-WR { background: rgba(59,130,246,.15); color: #93c5fd; }
+  .pos-TE { background: rgba(168,85,247,.15); color: #d8b4fe; }
+  .pos-QB { background: rgba(248,113,113,.15); color: #fecaca; }
+  .pos-DEF { background: rgba(226,232,240,.15); color: #94a3b8; }
+  .num-pos { color: #e5e7eb; }
+  .muted { color: var(--muted); }
+  .val-good { color: var(--ok); font-weight: 650; }
+  .val-warn { color: var(--warn); font-weight: 650; }
+  .val-bad { color: var(--danger); font-weight: 650; }
+  .bar {
+    height: 6px; border-radius: 3px; background: #1f3a5f; overflow: hidden;
+  }
+  .bar > span {
+    display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #3b82f6);
+  }
+  .k { color: #9ab4ff; }
+
+  /* Right drawer */
+  .right-drawer {
+    width: 360px; min-width: 280px; max-width: 420px; padding: 14px 14px 60px;
+  }
+  .drawer-head { display: flex; gap: 10px; align-items: center; }
+  .avatar { width: 42px; height: 42px; border-radius: 8px; background: #15213c; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .drawer-head h3 { font-size: 16px; }
+  .drawer-grid { margin-top: 12px; display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px;
+  }
+  .card h4 { margin-bottom: 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .kv { display:flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .spark { height: 42px; display:flex; gap: 2px; align-items:flex-end; }
+  .spark span { width: 8px; background: #3b82f6; display:block; }
+
+  /* Footer */
+  .footer {
+    display: flex; align-items:center; justify-content: space-between; color: var(--muted);
+    font-size: 12px; padding: 6px 2px;
+  }
+
+  /* Column manager modal */
+  .modal {
+    position: fixed; inset: 0; display:none; align-items:center; justify-content:center;
+    background: rgba(0,0,0,.5); z-index: 20;
+  }
+  .modal .panel {
+    width: min(860px, 92vw); background: var(--panel); border:1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .panel h3 { margin-bottom: 8px; }
+  .cols-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cols-grid label { display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:8px; padding:8px; background: var(--panel-2); }
+  .modal.show { display:flex; }
+
+  /* Density overrides */
+  .density-comfortable { --row-h: 42px; --cell-pad-y: 8px; }
+  .density-ultra { --row-h: 28px; --cell-pad-y: 2px; --fz: 12px; --hdr-h: 32px; --hdr2-h: 24px; }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .table-wrap { grid-template-columns: 1fr; }
+    .right-drawer { display:none; }
+  }
+  @media (max-width: 920px) {
+    .filters { grid-template-columns: repeat(6, 1fr); }
+    .filters .fgroup:nth-child(1),
+    .filters .fgroup:nth-child(2),
+    .filters .fgroup:nth-child(3),
+    .filters .fgroup:nth-child(4),
+    .filters .fgroup:nth-child(5) { grid-column: span 3; }
+    .filters .fgroup:nth-child(6) { grid-column: span 6; }
+  }
+</style>
+</head>
+<body data-theme="dark" class="density-compact">
+  <div class="app">
+    <!-- ROW 1: Top bar -->
+    <div class="topbar" role="navigation" aria-label="Global controls">
+      <div class="brand" aria-label="App brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#g)" stroke-width="1.6" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+          <path d="M4 10l8-6 8 6v7a2 2 0 01-2 2h-3v-6H9v6H6a2 2 0 01-2-2v-7z"/>
+        </svg>
+        <div>
+          <h1>Fantasy Flex</h1>
+          <div class="sub">NFL Player Stats Studio</div>
+        </div>
+      </div>
+      <div class="searchbar" role="search">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input id="q" placeholder="Search player (press / to focus)…" autocomplete="off" />
+        <div class="muted" style="font-size:12px;">⌘K</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="themeBtn" title="Toggle theme">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 3v2M12 19v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M3 12h2M19 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          Theme
+        </button>
+        <button class="btn" id="saveViewBtn" title="Save current view">Save View</button>
+        <button class="btn" id="shareBtn" title="Share current filters & columns">Share</button>
+        <button class="btn primary" id="exportBtn" title="Export filtered table to CSV">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"></path>
+          </svg>
+          Export CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- ROW 2: Filters -->
+    <div class="filters" aria-label="Filters">
+      <div class="fgroup">
+        <label>Season • Week</label>
+        <div class="inline">
+          <div class="control"><select id="season">
+            <option>2023</option><option>2024</option><option selected>2025</option>
+          </select></div>
+          <div class="control"><select id="week"></select></div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Platform</label>
+        <div class="segmented" id="platform">
+          <button data-val="DK" class="active">DraftKings</button>
+          <button data-val="FD">FanDuel</button>
+          <button data-val="Y">Yahoo</button>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Scoring</label>
+        <div class="segmented" id="scoring">
+          <button data-val="ppr" class="active">PPR</button>
+          <button data-val="half">Half</button>
+          <button data-val="std">Standard</button>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Home/Away • Game</label>
+        <div class="segmented" id="homeaway">
+          <button data-val="all" class="active">All</button>
+          <button data-val="home">Home</button>
+          <button data-val="away">Away</button>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Salary ($) • Snaps</label>
+        <div class="inline range">
+          <span class="muted">Min</span><div class="control"><input type="number" id="minSal" value="0" step="100" /></div>
+          <span class="muted">Max</span><div class="control"><input type="number" id="maxSal" value="12000" step="100" /></div>
+          <span class="muted">Snaps ≥</span><div class="control"><input type="number" id="minSnaps" value="0" step="1" /></div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Positions • Teams • Opp</label>
+        <div class="chips" id="posChips" aria-label="Position filter"></div>
+        <div class="chips" id="teamChips" style="margin-top:6px" aria-label="Team filter"></div>
+      </div>
+    </div>
+
+    <!-- ROW 3: Active chips -->
+    <div class="active-chips" id="activeChips"></div>
+
+    <!-- ROW 4: Views + Split -->
+    <div class="views" aria-label="Views and table options">
+      <div class="tabs" id="tabs"></div>
+      <div class="splitter">
+        <div class="select"><select id="groupBy">
+          <option value="none">No Group</option>
+          <option value="team">Group: Team</option>
+          <option value="pos">Group: Position</option>
+        </select></div>
+        <div class="select"><select id="density">
+          <option value="compact" selected>Density: Compact</option>
+          <option value="comfortable">Density: Comfortable</option>
+          <option value="ultra">Density: Ultra</option>
+        </select></div>
+        <button class="btn" id="columnBtn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M4 6h16M4 12h10M4 18h16"/>
+          </svg>
+          Columns
+        </button>
+      </div>
+    </div>
+
+    <!-- ROW 5: Table + Drawer -->
+    <div class="table-wrap">
+      <div class="table" id="tableContainer" tabindex="0" aria-label="Stats table"></div>
+      <aside class="right-drawer" id="drawer" aria-label="Player details">
+        <div class="drawer-empty muted">Select a player row to see details.</div>
+      </aside>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div id="resultCount">0 results</div>
+      <div id="statusText"></div>
+    </div>
+  </div>
+
+  <!-- Column Manager Modal -->
+  <div class="modal" id="colModal" role="dialog" aria-modal="true" aria-labelledby="colModalTitle">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center; gap:8px;">
+        <h3 id="colModalTitle">Choose Columns</h3>
+        <div class="inline">
+          <button class="btn" id="resetCols">Reset to View</button>
+          <button class="btn primary" id="applyCols">Apply</button>
+        </div>
+      </div>
+      <div class="cols-grid" id="colsGrid"></div>
+    </div>
+  </div>
+
+<script>
+// ---------------------------------------
+// Fake Data (sample for prototype)
+// ---------------------------------------
+const teams = [
+  'ARI','ATL','BAL','BUF','CAR','CHI','CIN','CLE','DAL','DEN','DET','GB','HOU',
+  'IND','JAX','KC','LV','LAC','LAR','MIA','MIN','NE','NO','NYG','NYJ','PHI','PIT','SEA','SF','TB','TEN','WAS'
+];
+const positions = ['QB','RB','WR','TE','DEF'];
+const weeks = Array.from({length: 18}, (_,i)=>i+1);
+
+// Utility to random-ish stats for demo
+function rnd(min,max){ return Math.random()*(max-min)+min }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+function nameFromPos(pos) {
+  const pools = {
+    'RB':['Chuba Hubbard','Christian McCaffrey','Bijan Robinson','Saquon Barkley','Josh Jacobs','Derrick Henry','Breece Hall','Rico Dowdle'],
+    'WR':['Justin Jefferson','Tyreek Hill','CeeDee Lamb','Amon-Ra St. Brown','JaMarr Chase','Stefon Diggs','Xavier Legette','Hunter Renfrow','Tetairoa McMillan'],
+    'TE':['Travis Kelce','Sam LaPorta','Mark Andrews','T.J. Hockenson','George Kittle','Tommy Tremble','Ja\'Tavion Sanders'],
+    'QB':['Patrick Mahomes','Josh Allen','Lamar Jackson','Jalen Hurts','Bryce Young','C.J. Stroud','Kirk Cousins'],
+    'DEF':['Cowboys DST','49ers DST','Eagles DST']
+  };
+  return pick(pools[pos]);
+}
+
+// Build demo dataset across a few weeks
+const demoData = [];
+for (let w of [1,2,3,4]) {
+  for (let t of teams) {
+    const opp = pick(teams.filter(x=>x!==t));
+    const home = Math.random()>.5 ? 'H':'A';
+    const pos = pick(positions);
+    const name = nameFromPos(pos);
+    const dk = Math.floor(rnd(3000, 9800)/100)*100;
+    const fd = Math.floor(rnd(4000, 10500)/100)*100;
+    const snaps = pos==='DEF' ? Math.floor(rnd(40,60)) : Math.floor(rnd(20, 78));
+    const snapPct = Math.floor(rnd(35, 95));
+    const routes = pos==='QB' || pos==='DEF' ? 0 : Math.floor(snaps * rnd(.2,.9));
+    const targets = pos==='QB' || pos==='DEF' ? 0 : Math.floor(routes * rnd(.2,.6));
+    const rushAtt = pos==='RB' ? Math.floor(snaps * rnd(.2,.7)) : Math.floor(snaps * rnd(.0,.2));
+    const passYds = pos==='QB' ? Math.floor(rnd(110, 380)) : 0;
+    const passTD = pos==='QB' ? Math.floor(rnd(0, 4)) : 0;
+    const rushYds = Math.floor(rnd( pos==='RB'?30:0, pos==='RB'?130:40 ));
+    const rushTD = Math.random()>.7 ? 1 : 0;
+    const rec = Math.floor(rnd( pos==='TE'||pos==='WR'?1:0, pos==='TE'||pos==='WR'?10:3 ));
+    const recYds = Math.floor(rnd( rec*6, rec*14 ));
+    const recTD = Math.random()>.8 ? 1 : 0;
+    const defPts = pos==='DEF' ? Math.floor(rnd(3, 20)) : 0;
+    const fpts = pos==='QB'
+      ? passYds/25 + passTD*4 + rushYds/10 + rushTD*6
+      : rec + recYds/10 + recTD*6 + rushYds/10 + rushTD*6 + defPts;
+    const playerId = `${name}_${t}_${w}_${Math.floor(Math.random()*9999)}`;
+
+    demoData.push({
+      id: playerId, season: 2025, week: w, player: name, team: t, pos, opp, home,
+      dk, fd, y: Math.floor(dk*0.7), // Yahoo rough
+      snaps, snapPct, routes, targets, rushAtt,
+      passYds, passTD, passAtt: pos==='QB'? Math.floor(rnd(18,45)) : 0,
+      rushYds, rushTD, rec, recYds, recTD,
+      fpts: Number(fpts.toFixed(1)),
+    });
+  }
+}
+
+// Seed a few exact items from screenshot for Week 1 (CAR @ JAX)
+const seeded = [
+  {player:'Chuba Hubbard', team:'CAR', pos:'RB', opp:'JAX', home:'A', fpts:17.9, rushYds:57, rec:3, recYds:32, recTD:1, dk:5600, fd:6700, y:24, snaps:51, snapPct:76, routes:22, targets:3, rushAtt:16, passYds:0, passTD:0, passAtt:0},
+  {player:'Tetairoa McMillan', team:'CAR', pos:'WR', opp:'JAX', home:'A', fpts:11.8, rec:5, recYds:68, recTD:0, dk:4800, fd:5600, y:21, snaps:60, snapPct:84, routes:36, targets:9, rushAtt:0, rushYds:0, rushTD:0, passYds:0, passTD:0, passAtt:0},
+  {player:'Bryce Young', team:'CAR', pos:'QB', opp:'JAX', home:'A', fpts:8.2, passYds:154, passTD:1, passAtt:35, rushYds:40, rushTD:0, dk:5100, fd:6600, y:23, snaps:66, snapPct:100, routes:0, targets:0, rushAtt:5, rec:0, recYds:0, recTD:0},
+  {player:"Ja'Tavion Sanders", team:'CAR', pos:'TE', opp:'JAX', home:'A', fpts:4.7, rec:2, recYds:27, recTD:0, dk:3300, fd:4600, y:18, snaps:45, snapPct:64, routes:22, targets:3, rushAtt:0, rushYds:0, rushTD:0, passYds:0, passTD:0, passAtt:0},
+  {player:"Xavier Legette", team:'CAR', pos:'WR', opp:'JAX', home:'A', fpts:4.0, rec:3, recYds:10, recTD:0, dk:4200, fd:5300, y:19, snaps:58, snapPct:81, routes:31, targets:7, rushAtt:0, passYds:0, passTD:0, passAtt:0},
+  {player:"Rico Dowdle", team:'CAR', pos:'RB', opp:'JAX', home:'A', fpts:3.6, rushYds:12, rushTD:0, rec:2, recYds:4, recTD:0, dk:4300, fd:5200, y:18, snaps:21, snapPct:31, routes:12, targets:3, rushAtt:8, passYds:0, passTD:0, passAtt:0},
+  {player:"Hunter Renfrow", team:'CAR', pos:'WR', opp:'JAX', home:'A', fpts:3.1, rec:2, recYds:11, recTD:0, dk:3200, fd:4600, y:17, snaps:42, snapPct:60, routes:25, targets:6, rushAtt:0, passYds:0, passTD:0, passAtt:0},
+  {player:"Tommy Tremble", team:'CAR', pos:'TE', opp:'JAX', home:'A', fpts:1.2, rec:1, recYds:2, recTD:0, dk:2700, fd:4500, y:15, snaps:30, snapPct:44, routes:12, targets:1, rushAtt:0, passYds:0, passTD:0, passAtt:0},
+];
+for (let s of seeded) demoData.push({ id: `${s.player}_${s.team}_seed1`, season: 2025, week: 1, ...s });
+
+// ---------------------------------------
+// Column definitions (grouping + renderers)
+// ---------------------------------------
+const COLS = [
+  { id:'player',   label:'Player',   group:'Player', fixed:true, width:220, render:(r)=>`
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="avatar">${(r.player.match(/[A-Z]/g)||['#']).slice(0,2).join('')}</div>
+        <div>
+          <div style="display:flex;align-items:center; gap:8px;">
+            <strong>${r.player}</strong>
+            <span class="pos-badge pos-${r.pos}">${r.pos}</span>
+          </div>
+          <div class="sub">${r.team} ${r.home==='H'?'vs':'@'} ${r.opp} • Week ${r.week}</div>
+        </div>
+      </div>`,
+  },
+  { id:'fpts',     label:'FPTS',     group:'Fantasy', numeric:true, width:70, render:(r)=>fmt(r.fpts)},
+  { id:'dk',       label:'DK $',     group:'DFS',     numeric:true, width:80, render:(r)=>money(r.dk)},
+  { id:'fd',       label:'FD $',     group:'DFS',     numeric:true, width:80, render:(r)=>money(r.fd)},
+  { id:'dkk',      label:'DKx',      group:'DFS',     numeric:true, width:60, render:(r)=>valueX(r.fpts, r.dk)},
+  { id:'snapPct',  label:'Snap %',   group:'Usage',   numeric:true, width:70, render:(r)=>`${r.snapPct}%`},
+  { id:'snaps',    label:'Snaps',    group:'Usage',   numeric:true, width:70, render:(r)=>bar(r.snaps, 80)},
+  { id:'routes',   label:'Routes',   group:'Usage',   numeric:true, width:72, render:(r)=>fmt(r.routes)},
+  { id:'targets',  label:'TGT',      group:'Receiving', numeric:true, width:60, render:(r)=>fmt(r.targets)},
+  { id:'rec',      label:'REC',      group:'Receiving', numeric:true, width:60, render:(r)=>fmt(r.rec)},
+  { id:'recYds',   label:'YDS',      group:'Receiving', numeric:true, width:70, render:(r)=>fmt(r.recYds)},
+  { id:'recTD',    label:'TD',       group:'Receiving', numeric:true, width:50, render:(r)=>fmt(r.recTD)},
+  { id:'rushAtt',  label:'ATT',      group:'Rushing', numeric:true, width:60, render:(r)=>fmt(r.rushAtt)},
+  { id:'rushYds',  label:'YDS',      group:'Rushing', numeric:true, width:70, render:(r)=>fmt(r.rushYds)},
+  { id:'rushTD',   label:'TD',       group:'Rushing', numeric:true, width:50, render:(r)=>fmt(r.rushTD)},
+  { id:'passAtt',  label:'ATT',      group:'Passing', numeric:true, width:60, render:(r)=>fmt(r.passAtt)},
+  { id:'passYds',  label:'YDS',      group:'Passing', numeric:true, width:70, render:(r)=>fmt(r.passYds)},
+  { id:'passTD',   label:'TD',       group:'Passing', numeric:true, width:50, render:(r)=>fmt(r.passTD)},
+];
+const GROUP_ORDER = ['Player','Fantasy','DFS','Usage','Receiving','Rushing','Passing'];
+
+// View presets (column visibility)
+const VIEWS = {
+  'Overview': ['player','fpts','dk','dkk','snapPct','snaps','routes','targets','rec','recYds','rushAtt','rushYds'],
+  'Usage':    ['player','fpts','snapPct','snaps','routes','targets','rushAtt'],
+  'DFS':      ['player','dk','fd','dkk','fpts','snapPct','targets','rushAtt'],
+  'Advanced': ['player','fpts','dk','fd','dkk','snapPct','snaps','routes','targets','rec','recYds','recTD','rushAtt','rushYds','rushTD','passAtt','passYds','passTD'],
+};
+
+// ---------------------------------------
+// State
+// ---------------------------------------
+const state = {
+  theme: 'dark',
+  density: 'compact',
+  view: 'Overview',
+  season: 2025,
+  week: 1,
+  platform: 'DK',
+  scoring: 'ppr',
+  homeaway: 'all',
+  pos: new Set(['QB','RB','WR','TE','DEF']),
+  teams: new Set(), // none => all
+  opps: new Set(),
+  minSal: 0,
+  maxSal: 12000,
+  minSnaps: 0,
+  groupBy: 'none',
+  sort: [{id: 'fpts', dir: 'desc'}],
+  columns: new Set(VIEWS['Overview']),
+  query: '',
+  selectedRow: null,
+};
+
+// ---------------------------------------
+// DOM helpers & setup
+// ---------------------------------------
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+// Populate week select
+(function initWeeks(){
+  const w = $('#week');
+  weeks.forEach(i => {
+    const o = document.createElement('option');
+    o.value = o.textContent = i;
+    if (i===1) o.selected = true;
+    w.appendChild(o);
+  });
+})();
+
+// Build chips for pos + teams
+(function initChips(){
+  const posWrap = $('#posChips');
+  for (let p of positions) {
+    const el = document.createElement('div');
+    el.className = 'chip active'; el.dataset.val = p; el.textContent = p;
+    el.addEventListener('click', ()=>{ toggleChip(el, state.pos); renderAll(); });
+    posWrap.appendChild(el);
+  }
+
+  const teamWrap = $('#teamChips');
+  teams.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'chip'; el.dataset.val = t; el.textContent = t;
+    el.addEventListener('click', ()=>{
+      if (el.classList.contains('active')) { el.classList.remove('active'); state.teams.delete(t); }
+      else { el.classList.add('active'); state.teams.add(t); }
+      renderAll();
+    });
+    teamWrap.appendChild(el);
+  });
+})();
+
+function toggleChip(el, set) {
+  const val = el.dataset.val;
+  if (el.classList.contains('active')) {
+    el.classList.remove('active'); set.delete(val);
+  } else {
+    el.classList.add('active'); set.add(val);
+  }
+}
+
+// Platform + scoring + home/away segmented
+for (let id of ['platform','scoring','homeaway']) {
+  const wrap = document.getElementById(id);
+  wrap.addEventListener('click', (e)=>{
+    if (e.target.tagName !== 'BUTTON') return;
+    wrap.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    state[id] = e.target.dataset.val;
+    renderAll();
+  });
+}
+
+// Theme & density
+$('#themeBtn').addEventListener('click', ()=>{
+  state.theme = state.theme==='dark' ? 'light' : 'dark';
+  document.body.dataset.theme = state.theme;
+});
+$('#density').addEventListener('change', (e)=>{
+  document.body.classList.remove('density-comfortable','density-ultra');
+  if (e.target.value==='comfortable') document.body.classList.add('density-comfortable');
+  if (e.target.value==='ultra') document.body.classList.add('density-ultra');
+});
+
+// Inputs
+$('#season').addEventListener('change', e=>{ state.season = Number(e.target.value); renderAll(); });
+$('#week').addEventListener('change', e=>{ state.week = Number(e.target.value); renderAll(); });
+$('#minSal').addEventListener('input', e=>{ state.minSal = Number(e.target.value||0); renderAll(); });
+$('#maxSal').addEventListener('input', e=>{ state.maxSal = Number(e.target.value||12000); renderAll(); });
+$('#minSnaps').addEventListener('input', e=>{ state.minSnaps = Number(e.target.value||0); renderAll(); });
+
+// Search & shortcuts
+$('#q').addEventListener('input', (e)=>{ state.query = e.target.value.trim().toLowerCase(); renderAll(); });
+window.addEventListener('keydown', (e)=>{
+  if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+});
+
+// Tabs
+(function initTabs(){
+  const t = $('#tabs');
+  Object.keys(VIEWS).forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (v===state.view?' active':'');
+    btn.textContent = v;
+    btn.addEventListener('click', ()=>{
+      state.view = v;
+      state.columns = new Set(VIEWS[v]);
+      $('#tabs .active')?.classList.remove('active');
+      btn.classList.add('active');
+      renderAll();
+    });
+    t.appendChild(btn);
+  });
+})();
+
+// Group by
+$('#groupBy').addEventListener('change', e=>{ state.groupBy = e.target.value; renderAll(); });
+
+// Column manager
+$('#columnBtn').addEventListener('click', ()=> openColModal());
+$('#applyCols').addEventListener('click', ()=> applyColModal());
+$('#resetCols').addEventListener('click', ()=> resetColsToView());
+$('#colModal').addEventListener('click', (e)=> { if (e.target.id === 'colModal') closeColModal(); });
+
+function openColModal() {
+  const grid = $('#colsGrid'); grid.innerHTML = '';
+  const cols = COLS.filter(c=>c.id!=='player'); // player always on
+  cols.forEach(c => {
+    const id = 'col_' + c.id;
+    const wrap = document.createElement('label');
+    wrap.innerHTML = `<input type="checkbox" id="${id}" ${state.columns.has(c.id)?'checked':''}> ${c.group} • <strong>${c.label}</strong>`;
+    grid.appendChild(wrap);
+  });
+  $('#colModal').classList.add('show');
+}
+function applyColModal() {
+  const cols = COLS.filter(c=>c.id!=='player');
+  const selected = new Set(['player']);
+  cols.forEach(c => {
+    const id = 'col_' + c.id;
+    if ($('#'+id).checked) selected.add(c.id);
+  });
+  state.columns = selected;
+  closeColModal();
+  renderAll();
+}
+function resetColsToView() { state.columns = new Set(VIEWS[state.view]); openColModal(); }
+function closeColModal() { $('#colModal').classList.remove('show'); }
+
+// Export CSV
+$('#exportBtn').addEventListener('click', ()=> exportCSV(currentRows));
+
+// Share simple state as URL hash
+$('#shareBtn').addEventListener('click', ()=>{
+  const share = {
+    v: state.view, w: state.week, s: state.season, p: state.platform, sc: state.scoring, ha: state.homeaway,
+    minSal: state.minSal, maxSal: state.maxSal, minSnaps: state.minSnaps,
+    pos: [...state.pos], teams: [...state.teams], cols: [...state.columns], gb: state.groupBy, q: state.query,
+  };
+  location.hash = encodeURIComponent(JSON.stringify(share));
+  navigator.clipboard.writeText(location.href);
+  toast('Share link copied to clipboard');
+});
+
+// Save view to localStorage
+$('#saveViewBtn').addEventListener('click', ()=>{
+  const name = prompt('Save current configuration as view name:');
+  if (!name) return;
+  const views = JSON.parse(localStorage.getItem('ff_views')||'{}');
+  views[name] = {
+    ...state, pos:[...state.pos], teams:[...state.teams], columns:[...state.columns]
+  };
+  localStorage.setItem('ff_views', JSON.stringify(views));
+  toast('Saved "' + name + '"');
+});
+
+// Apply hash on load if present
+(function applyHash(){
+  if (!location.hash) return;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    if (parsed.v && VIEWS[parsed.v]) {
+      state.view = parsed.v;
+      state.week = parsed.w || state.week;
+      state.season = parsed.s || state.season;
+      state.platform = parsed.p || state.platform;
+      state.scoring = parsed.sc || state.scoring;
+      state.homeaway = parsed.ha || state.homeaway;
+      state.minSal = parsed.minSal ?? state.minSal;
+      state.maxSal = parsed.maxSal ?? state.maxSal;
+      state.minSnaps = parsed.minSnaps ?? state.minSnaps;
+      state.pos = new Set(parsed.pos || positions);
+      state.teams = new Set(parsed.teams || []);
+      state.columns = new Set(parsed.cols || VIEWS[state.view]);
+      state.groupBy = parsed.gb || 'none';
+      state.query = parsed.q || '';
+      // reflect UI controls
+      $('#season').value = String(state.season);
+      $('#week').value = String(state.week);
+      for (let wrapId of ['platform','scoring','homeaway']) {
+        $$('#'+wrapId+' button').forEach(b=> b.classList.toggle('active', b.dataset.val===state[wrapId]));
+      }
+      $('#minSal').value = state.minSal;
+      $('#maxSal').value = state.maxSal;
+      $('#minSnaps').value = state.minSnaps;
+      $('#q').value = state.query;
+      // chips
+      $$('#posChips .chip').forEach(ch=> ch.classList.toggle('active', state.pos.has(ch.dataset.val)));
+      $$('#teamChips .chip').forEach(ch=> ch.classList.toggle('active', state.teams.has(ch.dataset.val)));
+      // tabs
+      $$('#tabs .tab').forEach(t => t.classList.toggle('active', t.textContent===state.view));
+      $('#groupBy').value = state.groupBy;
+    }
+  } catch(e){ console.warn(e) }
+})();
+
+// ---------------------------------------
+// Table rendering
+// ---------------------------------------
+let currentRows = [];
+function renderAll() {
+  currentRows = getFilteredSortedRows();
+  renderActiveChips();
+  renderTable(currentRows);
+  renderFooter(currentRows);
+  $('#statusText').textContent = `Sort: ${state.sort.map(s => s.id + ' ' + s.dir).join(', ')}`;
+}
+
+// Derive rows given filters & sorts
+function getFilteredSortedRows() {
+  let rows = demoData.filter(r => r.season===state.season && r.week===state.week);
+  // pos filter
+  rows = rows.filter(r => state.pos.has(r.pos));
+  // team filter
+  if (state.teams.size) rows = rows.filter(r => state.teams.has(r.team));
+  // home/away
+  if (state.homeaway!=='all') rows = rows.filter(r => r.home === (state.homeaway==='home'?'H':'A'));
+  // salary range by selected platform
+  rows = rows.filter(r => {
+    const sal = state.platform==='DK' ? r.dk : state.platform==='FD' ? r.fd : r.y;
+    return sal >= state.minSal && sal <= state.maxSal;
+  });
+  // min snaps
+  rows = rows.filter(r => r.snaps >= state.minSnaps);
+  // query
+  if (state.query) {
+    rows = rows.filter(r => r.player.toLowerCase().includes(state.query) || r.team.toLowerCase().includes(state.query));
+  }
+
+  // Sorting (multi)
+  rows.sort((a,b)=>{
+    for (let s of state.sort) {
+      let av = a[s.id], bv = b[s.id];
+      if (s.id==='dkk') { av = a.fpts / (a.dk/1000); bv = b.fpts / (b.dk/1000); }
+      if (av==null) av=0; if (bv==null) bv=0;
+      if (av > bv) return s.dir==='asc' ? 1 : -1;
+      if (av < bv) return s.dir==='asc' ? -1 : 1;
+    }
+    return 0;
+  });
+
+  // Grouping (naive, with group header rows)
+  if (state.groupBy==='team' || state.groupBy==='pos') {
+    const key = state.groupBy==='team' ? (r)=>r.team : (r)=>r.pos;
+    rows = rows.map(r=>({type:'row', data:r}));
+    const grouped = {};
+    rows.forEach(r => {
+      const k = key(r.data);
+      if (!grouped[k]) grouped[k] = [];
+      grouped[k].push(r);
+    });
+    const out = [];
+    Object.keys(grouped).sort().forEach(k => {
+      out.push({type:'group', key:k, count: grouped[k].length});
+      out.push(...grouped[k]);
+    });
+    return out;
+  }
+
+  return rows;
+}
+
+function renderTable(rows) {
+  const visibleCols = COLS.filter(c => state.columns.has(c.id));
+
+  // Header (two rows: group + names)
+  const colGroups = [];
+  GROUP_ORDER.forEach(g => {
+    const cCount = visibleCols.filter(c=>c.group===g).length;
+    if (cCount) colGroups.push({group:g, count:cCount});
+  });
+
+  const headerGroup = `<tr class="group">` + colGroups.map((g,i)=>{
+    const firstWidth = visibleCols.findIndex(c=>c.group===g.group)===0 ? ' style="left:0; z-index:4;"' : '';
+    return `<th colspan="${g.count}"${firstWidth}>${g.group}</th>`;
+  }).join('') + `</tr>`;
+
+  const headerNames = `<tr class="names">` + visibleCols.map((c,i)=>{
+    const sticky = i===0 ? ' style="left:0; z-index:4;"' : '';
+    const activeSort = state.sort.find(s => s.id===c.id);
+    const dirIcon = activeSort ? (activeSort.dir==='asc'?'▲':'▼') : '';
+    const cls = `class="sortable ${activeSort?'sorted':''}"`;
+    return `<th ${cls} data-col="${c.id}"${sticky} title="Click to sort, Shift+Click to multi-sort">
+      ${c.label} ${dirIcon}
+    </th>`;
+  }).join('') + `</tr>`;
+
+  let body = '';
+  if (state.groupBy==='team' || state.groupBy==='pos') {
+    let groupKey = null;
+    rows.forEach(row => {
+      if (row.type==='group') {
+        groupKey = row.key;
+        body += `<tr class="group-row"><td class="name" colspan="${visibleCols.length}" style="text-align:left; font-weight:700; background:var(--panel-2)">${state.groupBy==='team'?'Team':'Pos'}: ${row.key} — <span class="muted">${row.count} players</span></td></tr>`;
+      } else {
+        body += renderDataRow(row.data, visibleCols);
+      }
+    });
+  } else {
+    body = rows.map(r => renderDataRow(r, visibleCols)).join('');
+  }
+
+  const tableHTML = `
+    <table>
+      <thead>${headerGroup}${headerNames}</thead>
+      <tbody>${body}</tbody>
+    </table>
+  `;
+
+  const container = $('#tableContainer');
+  container.innerHTML = tableHTML;
+
+  // Sorting handlers
+  container.querySelectorAll('th.sortable').forEach(th => {
+    th.addEventListener('click', (e)=>{
+      const id = th.dataset.col;
+      const isShift = e.shiftKey;
+      const existing = state.sort.find(s => s.id===id);
+      if (!isShift) state.sort = [];
+      if (!existing) state.sort.push({id, dir:'desc'});
+      else existing.dir = existing.dir==='desc' ? 'asc' : 'desc';
+      renderAll();
+    });
+  });
+
+  // Row click handler (open drawer)
+  container.querySelectorAll('tbody tr[data-id]').forEach(tr => {
+    tr.addEventListener('click', ()=>{
+      const row = (state.groupBy==='none' ? rows : rows.filter(x=>x.type!=='group').map(x=>x.data)).find(r=> r.id===tr.dataset.id);
+      state.selectedRow = row;
+      openDrawer(row);
+      container.querySelectorAll('tbody tr').forEach(r=> r.classList.remove('selected'));
+      tr.classList.add('selected');
+    });
+  });
+}
+
+function renderDataRow(r, visibleCols) {
+  return `<tr data-id="${r.id}">` + visibleCols.map((c,i)=>{
+    const sticky = i===0 ? ' style="position:sticky; left:0; background:var(--panel)"' : '';
+    const cls = i===0?'name':'';
+    const content = c.render(r);
+    return `<td class="${cls}"${sticky}>${content}</td>`;
+  }).join('') + `</tr>`;
+}
+
+function renderFooter(rows) {
+  const onlyRows = state.groupBy==='none' ? rows : rows.filter(x=>x.type!=='group').map(x=>x.data);
+  $('#resultCount').textContent = `${onlyRows.length} results`;
+}
+
+function renderActiveChips() {
+  const wrap = $('#activeChips'); wrap.innerHTML = '';
+  const add = (label, value, onRemove) => {
+    const el = document.createElement('span');
+    el.className = 'badge';
+    el.innerHTML = `<strong>${label}</strong> ${value} <span class="x" style="cursor:pointer;">×</span>`;
+    el.querySelector('.x').addEventListener('click', onRemove);
+    wrap.appendChild(el);
+  };
+
+  if (state.query) add('Search', state.query, ()=>{ state.query=''; $('#q').value=''; renderAll(); });
+  if (state.homeaway!=='all') add('Side', state.homeaway, ()=>{ state.homeaway='all'; $$('#homeaway button').forEach(b=>b.classList.toggle('active', b.dataset.val==='all')); renderAll(); });
+  if (state.minSal>0 || state.maxSal<12000) add('Salary', `$${state.minSal}–$${state.maxSal}`, ()=>{ state.minSal=0; state.maxSal=12000; $('#minSal').value=0; $('#maxSal').value=12000; renderAll(); });
+  if (state.minSnaps>0) add('Min Snaps', state.minSnaps, ()=>{ state.minSnaps=0; $('#minSnaps').value=0; renderAll(); });
+  if (state.pos.size && state.pos.size<positions.length) add('Pos', [...state.pos].join(','), ()=>{ state.pos = new Set(positions); $$('#posChips .chip').forEach(c=>c.classList.add('active')); renderAll(); });
+  if (state.teams.size) add('Teams', [...state.teams].join(','), ()=>{ state.teams.clear(); $$('#teamChips .chip').forEach(c=>c.classList.remove('active')); renderAll(); });
+}
+
+// Drawer
+function openDrawer(row) {
+  const wrap = $('#drawer');
+  wrap.innerHTML = `
+    <div class="drawer-head">
+      <div class="avatar">${(row.player.match(/[A-Z]/g)||['#']).slice(0,2).join('')}</div>
+      <div>
+        <h3>${row.player}</h3>
+        <div class="sub">${row.team} ${row.home==='H'?'vs':'@'} ${row.opp} • Week ${row.week} • <strong>${row.pos}</strong></div>
+      </div>
+    </div>
+
+    <div class="drawer-grid">
+      <div class="card">
+        <h4>DFS</h4>
+        <div class="kv"><span>DK Salary</span><strong>${money(row.dk)}</strong></div>
+        <div class="kv"><span>FD Salary</span><strong>${money(row.fd)}</strong></div>
+        <div class="kv"><span>DK Value (x)</span><strong>${valueX(row.fpts,row.dk)}</strong></div>
+        <div class="kv"><span>Fantasy Pts</span><strong>${fmt(row.fpts)}</strong></div>
+      </div>
+      <div class="card">
+        <h4>Usage</h4>
+        <div class="kv"><span>Snaps</span><strong>${fmt(row.snaps)} <span class="muted">(${row.snapPct}%)</span></strong></div>
+        <div class="kv"><span>Routes</span><strong>${fmt(row.routes)}</strong></div>
+        <div class="kv"><span>Targets</span><strong>${fmt(row.targets)}</strong></div>
+        <div class="kv"><span>Rush Att</span><strong>${fmt(row.rushAtt)}</strong></div>
+      </div>
+      <div class="card" style="grid-column: 1 / -1;">
+        <h4>Last 4 Weeks Trend (demo)</h4>
+        <div class="spark">
+          ${Array.from({length: 12}, () => `<span style="height:${Math.floor(rnd(10,40))}px"></span>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h4>Receiving</h4>
+        <div class="kv"><span>Receptions</span><strong>${fmt(row.rec)}</strong></div>
+        <div class="kv"><span>Yards</span><strong>${fmt(row.recYds)}</strong></div>
+        <div class="kv"><span>TD</span><strong>${fmt(row.recTD)}</strong></div>
+      </div>
+      <div class="card">
+        <h4>Rushing</h4>
+        <div class="kv"><span>Attempts</span><strong>${fmt(row.rushAtt)}</strong></div>
+        <div class="kv"><span>Yards</span><strong>${fmt(row.rushYds)}</strong></div>
+        <div class="kv"><span>TD</span><strong>${fmt(row.rushTD)}</strong></div>
+      </div>
+      <div class="card">
+        <h4>Passing</h4>
+        <div class="kv"><span>Attempts</span><strong>${fmt(row.passAtt)}</strong></div>
+        <div class="kv"><span>Yards</span><strong>${fmt(row.passYds)}</strong></div>
+        <div class="kv"><span>TD</span><strong>${fmt(row.passTD)}</strong></div>
+      </div>
+    </div>
+  `;
+}
+
+// ---------------------------------------
+// Formatting helpers
+// ---------------------------------------
+function fmt(v) { return (v ?? 0).toLocaleString(); }
+function money(n) { return n ? '$' + n.toLocaleString() : '-'; }
+function valueX(fpts, salary) {
+  if (!salary) return '-';
+  const x = fpts / (salary/1000);
+  const cls = x>=4 ? 'val-good' : x>=3 ? 'val-warn' : 'val-bad';
+  return `<span class="${cls}">${x.toFixed(1)}x</span>`;
+}
+function bar(v, max) {
+  const pct = Math.min(100, Math.round((v/max)*100));
+  return `<div class="bar" title="${v}"><span style="width:${pct}%"></span></div>`;
+}
+
+// ---------------------------------------
+// CSV Export
+// ---------------------------------------
+function exportCSV(rows) {
+  const visibleCols = COLS.filter(c => state.columns.has(c.id));
+  const toRows = (arr) => arr.map(r => {
+    const obj = {};
+    visibleCols.forEach(c => {
+      if (c.id==='player') obj['Player'] = r.player;
+      else if (c.id==='dkk') obj['DKx'] = (r.fpts/(r.dk/1000)).toFixed(2);
+      else obj[c.label] = typeof r[c.id]==='number' ? r[c.id] : (r[c.id]??'');
+    });
+    return obj;
+  });
+  const onlyRows = state.groupBy==='none' ? rows : rows.filter(x=>x.type!=='group').map(x=>x.data);
+  const data = toRows(onlyRows);
+  const header = Object.keys(data[0]||{});
+  const csv = [header.join(',')].concat(data.map(r => header.map(k => r[k]).join(','))).join('\n');
+  const blob = new Blob([csv], {type: 'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `fantasy-flex-week${state.week}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------
+// Toast helper
+// ---------------------------------------
+function toast(msg) {
+  const el = document.createElement('div');
+  el.textContent = msg;
+  el.style.position='fixed'; el.style.bottom='16px'; el.style.left='50%'; el.style.transform='translateX(-50%)';
+  el.style.background='rgba(0,0,0,.7)'; el.style.color='#fff'; el.style.padding='10px 14px'; el.style.borderRadius='8px';
+  el.style.zIndex=9999; el.style.boxShadow='var(--shadow)';
+  document.body.appendChild(el);
+  setTimeout(()=> el.remove(), 1600);
+}
+
+// Initial render
+renderAll();
+
+</script>
+</body>
+</html>
