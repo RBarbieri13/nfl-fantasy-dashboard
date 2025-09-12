@@ -6,3 +6,5 @@ motor==3.3.2
 pandas==2.2.2
 pyarrow==16.1.0
 nfl-data-py==0.3.1
+apscheduler==3.10.4
+pytz==2024.1
