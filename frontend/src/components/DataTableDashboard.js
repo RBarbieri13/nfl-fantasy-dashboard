@@ -6,36 +6,89 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 // Simple number formatter
 const nf = (v) => (v === null || v === undefined || v === "" ? "" : Number(v).toLocaleString());
 
+// Money formatter
+const money = (n) => n ? '$' + n.toLocaleString() : '-';
+
+// Value multiplier formatter
+const valueX = (fpts, salary) => {
+  if (!salary) return '-';
+  const x = fpts / (salary/1000);
+  const cls = x >= 4 ? 'text-emerald-400 font-semibold' : x >= 3 ? 'text-amber-400 font-semibold' : 'text-red-400 font-semibold';
+  return <span className={cls}>{x.toFixed(1)}x</span>;
+};
+
+// Position badge component
+const PositionBadge = ({ pos }) => {
+  const getPositionStyle = (position) => {
+    switch(position) {
+      case 'RB': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      case 'WR': return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+      case 'TE': return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+      case 'QB': return 'bg-red-500/15 text-red-300 border-red-500/30';
+      case 'DEF': return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+      default: return 'bg-gray-500/15 text-gray-300 border-gray-500/30';
+    }
+  };
+  
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${getPositionStyle(pos)}`}>
+      {pos}
+    </span>
+  );
+};
+
 // Column config for display and mapping
 const COLUMN_DEFS = [
-  { key: "Player", label: "Player", width: "min-w-[200px]", align: "left" },
-  { key: "Pos", label: "Pos", align: "center" },
-  { key: "Season", label: "Season", align: "center" },
-  { key: "Week", label: "Week", align: "center" },
-  { key: "DATE", label: "Date", align: "center" },
-  { key: "TEAM", label: "Team", align: "left" },
-  { key: "OPP", label: "Opp", align: "center" },
-  { key: "FPTS", label: "FPTS", align: "center" },
-  { key: "Snaps", label: "Snaps", align: "center" },
-  // Rushing
-  { key: "RushAtt", label: "Rush Att", align: "center" },
-  { key: "RushYds", label: "Rush Yds", align: "center" },
-  { key: "RushTD", label: "Rush TD", align: "center" },
-  // Receiving
-  { key: "Tgt", label: "Targets", align: "center" },
-  { key: "Rec", label: "Rec", align: "center" },
-  { key: "RecYds", label: "Rec Yds", align: "center" },
-  { key: "RecTD", label: "Rec TD", align: "center" },
-  // Passing
-  { key: "PassAtt", label: "Pass Att", align: "center" },
-  { key: "PassYds", label: "Pass Yds", align: "center" },
-  { key: "PassTD", label: "Pass TD", align: "center" },
-  { key: "INT", label: "INT", align: "center" },
-  // DFS
-  { key: "DKSalary", label: "DK Salary", align: "center" },
-  { key: "DKProj", label: "DK Proj", align: "center" },
-  { key: "slate_name", label: "Slate", align: "left" },
+  { 
+    key: "Player", 
+    label: "Player", 
+    group: "Player",
+    width: "min-w-[220px]", 
+    align: "left",
+    fixed: true,
+    render: (r) => (
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-lg bg-slate-700 flex items-center justify-center text-sm font-bold text-slate-200">
+          {(r.Player?.match(/[A-Z]/g) || ['#']).slice(0, 2).join('')}
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-100">{r.Player}</span>
+            <PositionBadge pos={r.Pos} />
+          </div>
+          <div className="text-xs text-slate-400">
+            {r.TEAM} {r.OPP ? `vs ${r.OPP}` : ''} • Week {r.Week}
+          </div>
+        </div>
+      </div>
+    )
+  },
+  { key: "FPTS", label: "FPTS", group: "Fantasy", align: "center", render: (r) => nf(r.FPTS) },
+  { key: "DKSalary", label: "DK $", group: "DFS", align: "center", render: (r) => money(r.DKSalary) },
+  { key: "DKProj", label: "DK Proj", group: "DFS", align: "center", render: (r) => nf(r.DKProj) },
+  { key: "DKValue", label: "DKx", group: "DFS", align: "center", render: (r) => valueX(r.FPTS, r.DKSalary) },
+  { key: "Snaps", label: "Snaps", group: "Usage", align: "center", render: (r) => nf(r.Snaps) },
+  { key: "Tgt", label: "TGT", group: "Receiving", align: "center", render: (r) => nf(r.Tgt) },
+  { key: "Rec", label: "REC", group: "Receiving", align: "center", render: (r) => nf(r.Rec) },
+  { key: "RecYds", label: "YDS", group: "Receiving", align: "center", render: (r) => nf(r.RecYds) },
+  { key: "RecTD", label: "TD", group: "Receiving", align: "center", render: (r) => nf(r.RecTD) },
+  { key: "RushAtt", label: "ATT", group: "Rushing", align: "center", render: (r) => nf(r.RushAtt) },
+  { key: "RushYds", label: "YDS", group: "Rushing", align: "center", render: (r) => nf(r.RushYds) },
+  { key: "RushTD", label: "TD", group: "Rushing", align: "center", render: (r) => nf(r.RushTD) },
+  { key: "PassAtt", label: "ATT", group: "Passing", align: "center", render: (r) => nf(r.PassAtt) },
+  { key: "PassYds", label: "YDS", group: "Passing", align: "center", render: (r) => nf(r.PassYds) },
+  { key: "PassTD", label: "TD", group: "Passing", align: "center", render: (r) => nf(r.PassTD) },
 ];
+
+const GROUP_ORDER = ['Player', 'Fantasy', 'DFS', 'Usage', 'Receiving', 'Rushing', 'Passing'];
+
+// View presets (column visibility)
+const VIEWS = {
+  'Overview': ['Player', 'FPTS', 'DKSalary', 'DKValue', 'Snaps', 'Tgt', 'Rec', 'RecYds', 'RushAtt', 'RushYds'],
+  'Usage': ['Player', 'FPTS', 'Snaps', 'Tgt', 'RushAtt'],
+  'DFS': ['Player', 'DKSalary', 'DKProj', 'DKValue', 'FPTS', 'Snaps', 'Tgt', 'RushAtt'],
+  'Advanced': ['Player', 'FPTS', 'DKSalary', 'DKProj', 'DKValue', 'Snaps', 'Tgt', 'Rec', 'RecYds', 'RecTD', 'RushAtt', 'RushYds', 'RushTD', 'PassAtt', 'PassYds', 'PassTD'],
+};
 
 const LOCAL_KEY = "ff-data-table-v1";
 const LOCAL_MODE_KEY = "ff-data-source-mode";
