@@ -410,13 +410,13 @@ function App() {
               <div className="bg-slate-800/60 rounded-lg p-4 border border-white/10" style={{ maxWidth: '500px' }}>
                 {/* Tab Buttons */}
                 <div className="flex gap-2 mb-4">
-                  <button className="px-6 py-2 bg-blue-600 text-white rounded-full text-sm font-medium">
+                  <button className="px-4 py-1.5 bg-blue-500/90 hover:bg-blue-500 text-white rounded-full text-xs font-semibold tracking-wide">
                     Season
                   </button>
-                  <button className="px-6 py-2 bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 rounded-full text-sm font-medium">
+                  <button className="px-4 py-1.5 bg-emerald-500/90 hover:bg-emerald-500 text-white rounded-full text-xs font-semibold tracking-wide">
                     Game
                   </button>
-                  <button className="px-6 py-2 bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 rounded-full text-sm font-medium">
+                  <button className="px-4 py-1.5 bg-purple-500/90 hover:bg-purple-500 text-white rounded-full text-xs font-semibold tracking-wide">
                     Trends
                   </button>
                 </div>
